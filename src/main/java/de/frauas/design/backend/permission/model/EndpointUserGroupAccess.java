@@ -10,9 +10,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 /**
  * Permission rule granting or denying a user group access to one endpoint
@@ -24,9 +21,6 @@ import lombok.Setter;
         uniqueConstraints = @UniqueConstraint(
                 name = "uq_endpoint_user_group_access",
                 columnNames = {"user_group_id", "endpoint_id"}))
-@Getter
-@Setter
-@NoArgsConstructor
 public class EndpointUserGroupAccess {
 
     @Id
@@ -42,4 +36,39 @@ public class EndpointUserGroupAccess {
 
     @Column(name = "allow_access", nullable = false)
     private boolean allowAccess;
+
+    public EndpointUserGroupAccess() {
+    }
+
+    public Integer getId() {
+        return this.id;
+    }
+
+    public Integer getUserGroupId() {
+        return this.userGroupId;
+    }
+
+    public Endpoint getEndpoint() {
+        return this.endpoint;
+    }
+
+    public boolean isAllowAccess() {
+        return this.allowAccess;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
+    }
+
+    public void setUserGroupId(Integer userGroupId) {
+        this.userGroupId = userGroupId;
+    }
+
+    public void setEndpoint(Endpoint endpoint) {
+        this.endpoint = endpoint;
+    }
+
+    public void setAllowAccess(boolean allowAccess) {
+        this.allowAccess = allowAccess;
+    }
 }

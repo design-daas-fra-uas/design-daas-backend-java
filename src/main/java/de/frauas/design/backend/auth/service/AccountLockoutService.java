@@ -4,8 +4,8 @@ import de.frauas.design.backend.auth.exception.AccountLockedException;
 import de.frauas.design.backend.shared.util.LogMasking;
 import de.frauas.design.backend.user.model.BaseUser;
 import de.frauas.design.backend.user.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -19,9 +19,8 @@ import java.time.Instant;
  * {@link TokenService} so this policy can be unit-tested in isolation.
  */
 @Component
-@RequiredArgsConstructor
-@Slf4j
 public class AccountLockoutService {
+    private static final Logger log = LoggerFactory.getLogger(AccountLockoutService.class);
 
     /**
      * Lock the account after this many consecutive failed login attempts.
@@ -35,6 +34,11 @@ public class AccountLockoutService {
 
     private final UserRepository userRepository;
     private final Clock clock;
+
+    public AccountLockoutService(UserRepository userRepository, Clock clock) {
+        this.userRepository = userRepository;
+        this.clock = clock;
+    }
 
     /**
      * Throws {@link AccountLockedException} if {@code user} is currently within

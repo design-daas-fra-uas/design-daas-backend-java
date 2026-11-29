@@ -1,7 +1,5 @@
 package de.frauas.design.backend.config.properties;
 
-import lombok.Getter;
-import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.util.List;
@@ -13,8 +11,6 @@ import java.util.List;
  * This is especially important when credentialed cross-origin requests
  * are enabled.</p>
  */
-@Getter
-@Setter
 @ConfigurationProperties(prefix = "app.cors")
 public class CorsProperties {
 
@@ -25,4 +21,12 @@ public class CorsProperties {
      * for example {@code http://localhost:3000}.</p>
      */
     private List<String> allowedOrigins = List.of("http://localhost:3000");
+
+    public List<String> getAllowedOrigins() {
+        return this.allowedOrigins;
+    }
+
+    public void setAllowedOrigins(List<String> allowedOrigins) {
+        this.allowedOrigins = allowedOrigins;
+    }
 }

@@ -3,7 +3,8 @@ package de.frauas.design.backend.auth.service;
 import de.frauas.design.backend.auth.exception.InvalidScopeException;
 import de.frauas.design.backend.shared.util.LogMasking;
 import de.frauas.design.backend.user.model.BaseUser;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
@@ -15,8 +16,8 @@ import org.springframework.stereotype.Component;
  * <p>Each user has exactly one role, and that role is also their only valid scope.</p>
  */
 @Component
-@Slf4j
 public class ScopeResolver {
+    private static final Logger log = LoggerFactory.getLogger(ScopeResolver.class);
 
     /**
      * Returns the scope to grant for this user's role, checking that the client

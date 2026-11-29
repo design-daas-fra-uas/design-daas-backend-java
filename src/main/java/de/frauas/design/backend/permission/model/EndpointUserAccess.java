@@ -10,9 +10,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 /**
  * Direct permission rule for one user and one endpoint (resolution step 1, most specific).
@@ -23,9 +20,6 @@ import lombok.Setter;
         uniqueConstraints = @UniqueConstraint(
                 name = "uq_endpoint_user_access",
                 columnNames = {"user_id", "endpoint_id"}))
-@Getter
-@Setter
-@NoArgsConstructor
 public class EndpointUserAccess {
 
     @Id
@@ -41,4 +35,39 @@ public class EndpointUserAccess {
 
     @Column(name = "allow_access", nullable = false)
     private boolean allowAccess;
+
+    public EndpointUserAccess() {
+    }
+
+    public Integer getId() {
+        return this.id;
+    }
+
+    public Integer getUserId() {
+        return this.userId;
+    }
+
+    public Endpoint getEndpoint() {
+        return this.endpoint;
+    }
+
+    public boolean isAllowAccess() {
+        return this.allowAccess;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
+    }
+
+    public void setUserId(Integer userId) {
+        this.userId = userId;
+    }
+
+    public void setEndpoint(Endpoint endpoint) {
+        this.endpoint = endpoint;
+    }
+
+    public void setAllowAccess(boolean allowAccess) {
+        this.allowAccess = allowAccess;
+    }
 }

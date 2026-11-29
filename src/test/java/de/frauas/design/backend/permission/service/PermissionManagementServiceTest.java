@@ -109,24 +109,17 @@ class PermissionManagementServiceTest {
 
     private PermissionRuleCreateRequest makeRuleRequest(
             PermissionRuleKind kind, Integer subjectId, Integer targetId, boolean allow) {
-        PermissionRuleCreateRequest req = new PermissionRuleCreateRequest();
-        req.setKind(kind);
-        req.setSubjectId(subjectId);
-        req.setTargetId(targetId);
-        req.setAllow(allow);
+        PermissionRuleCreateRequest req = new PermissionRuleCreateRequest(kind, subjectId, targetId, allow);
         return req;
     }
 
     private EndpointSyncRequest makeSyncRequest(String... nameAndDescription) {
         List<EndpointSyncRequest.Item> items = new ArrayList<>();
         for (int i = 0; i < nameAndDescription.length; i += 2) {
-            EndpointSyncRequest.Item item = new EndpointSyncRequest.Item();
-            item.setFunctionName(nameAndDescription[i]);
-            item.setDescription(nameAndDescription[i + 1]);
+            EndpointSyncRequest.Item item = new EndpointSyncRequest.Item(nameAndDescription[i], nameAndDescription[i + 1]);
             items.add(item);
         }
-        EndpointSyncRequest req = new EndpointSyncRequest();
-        req.setEndpoints(items);
+        EndpointSyncRequest req = new EndpointSyncRequest(items);
         return req;
     }
 
@@ -145,7 +138,7 @@ class PermissionManagementServiceTest {
             verify(endpointRepository).save(captor.capture());
             assertThat(captor.getValue().getFunctionName()).isEqualTo("vm_start");
             assertThat(captor.getValue().getDescription()).isEqualTo("Start a VM");
-            assertThat(result.getAdded()).isEqualTo(1);
+            assertThat(result.added()).isEqualTo(1);
         }
 
         @Test
@@ -158,7 +151,7 @@ class PermissionManagementServiceTest {
             EndpointSyncResultDto result = service.syncEndpoints(makeSyncRequest("vm_start", "Start a VM"));
 
             verify(endpointRepository, never()).save(any());
-            assertThat(result.getAdded() + result.getUpdated() + result.getDeleted()).isZero();
+            assertThat(result.added() + result.updated() + result.deleted()).isZero();
         }
 
         @Test
@@ -172,7 +165,7 @@ class PermissionManagementServiceTest {
 
             assertThat(endpoint.getDescription()).isEqualTo("Start a VM");
             verify(endpointRepository).save(endpoint);
-            assertThat(result.getUpdated()).isEqualTo(1);
+            assertThat(result.updated()).isEqualTo(1);
         }
 
         @Test
@@ -189,7 +182,7 @@ class PermissionManagementServiceTest {
             verify(endpointUserGroupAccessRepo).deleteAllByEndpoint_Id(1);
             assertThat(group.getEndpoints()).isEmpty();
             verify(endpointRepository).delete(gone);
-            assertThat(result.getDeleted()).isEqualTo(1);
+            assertThat(result.deleted()).isEqualTo(1);
         }
 
         @Test
@@ -203,7 +196,7 @@ class PermissionManagementServiceTest {
             ArgumentCaptor<Endpoint> captor = ArgumentCaptor.forClass(Endpoint.class);
             verify(endpointRepository).save(captor.capture());
             assertThat(captor.getValue().getDescription()).hasSize(255);
-            assertThat(result.getAdded()).isEqualTo(1);
+            assertThat(result.added()).isEqualTo(1);
         }
     }
 
@@ -215,9 +208,7 @@ class PermissionManagementServiceTest {
         @DisplayName("createEndpointGroup saves the group with its endpoints")
         void createEndpointGroup_valid_saves() {
             Endpoint endpoint = makeEndpoint(1, "vm_start");
-            EndpointGroupCreateRequest req = new EndpointGroupCreateRequest();
-            req.setName("vm-control");
-            req.setEndpointIds(List.of(1));
+            EndpointGroupCreateRequest req = new EndpointGroupCreateRequest("vm-control", null, List.of(1));
             when(endpointGroupRepository.existsByName("vm-control")).thenReturn(false);
             when(endpointRepository.findAllById(any())).thenReturn(List.of(endpoint));
 
@@ -231,9 +222,7 @@ class PermissionManagementServiceTest {
         @Test
         @DisplayName("createEndpointGroup throws on unknown endpoint ids")
         void createEndpointGroup_unknownEndpoint_throws() {
-            EndpointGroupCreateRequest req = new EndpointGroupCreateRequest();
-            req.setName("vm-control");
-            req.setEndpointIds(List.of(1, 2));
+            EndpointGroupCreateRequest req = new EndpointGroupCreateRequest("vm-control", null, List.of(1, 2));
             when(endpointGroupRepository.existsByName("vm-control")).thenReturn(false);
             when(endpointRepository.findAllById(any())).thenReturn(List.of(makeEndpoint(1, "vm_start")));
 
@@ -248,8 +237,7 @@ class PermissionManagementServiceTest {
         void updateEndpointGroup_duplicateName_throws() {
             when(endpointGroupRepository.findById(5)).thenReturn(Optional.of(makeEndpointGroup(5, "old")));
             when(endpointGroupRepository.existsByName("taken")).thenReturn(true);
-            EndpointGroupPatchRequest req = new EndpointGroupPatchRequest();
-            req.setName("taken");
+            EndpointGroupPatchRequest req = new EndpointGroupPatchRequest("taken", null, null);
 
             assertThatThrownBy(() -> service.updateEndpointGroup(5, req))
                     .isInstanceOf(EndpointGroupAlreadyExistsException.class);
@@ -262,13 +250,12 @@ class PermissionManagementServiceTest {
             EndpointGroup group = makeEndpointGroup(5, "vm-control", makeEndpoint(1, "vm_start"));
             when(endpointGroupRepository.findById(5)).thenReturn(Optional.of(group));
             when(endpointRepository.findAllById(any())).thenReturn(List.of(stop));
-            EndpointGroupPatchRequest req = new EndpointGroupPatchRequest();
-            req.setEndpointIds(List.of(2));
+            EndpointGroupPatchRequest req = new EndpointGroupPatchRequest(null, null, List.of(2));
 
             EndpointGroupDto dto = service.updateEndpointGroup(5, req);
 
-            assertThat(dto.getName()).isEqualTo("vm-control");
-            assertThat(dto.getEndpointIds()).containsExactly(2);
+            assertThat(dto.name()).isEqualTo("vm-control");
+            assertThat(dto.endpointIds()).containsExactly(2);
         }
 
         @Test
@@ -388,10 +375,10 @@ class PermissionManagementServiceTest {
             List<PermissionRuleDto> rules = service.getAllRules();
 
             assertThat(rules).singleElement().satisfies(dto -> {
-                assertThat(dto.getKind()).isEqualTo(PermissionRuleKind.USER_ENDPOINT);
-                assertThat(dto.getSubjectId()).isEqualTo(7);
-                assertThat(dto.getTargetName()).isEqualTo("vm_start");
-                assertThat(dto.isAllow()).isTrue();
+                assertThat(dto.kind()).isEqualTo(PermissionRuleKind.USER_ENDPOINT);
+                assertThat(dto.subjectId()).isEqualTo(7);
+                assertThat(dto.targetName()).isEqualTo("vm_start");
+                assertThat(dto.allow()).isTrue();
             });
         }
 

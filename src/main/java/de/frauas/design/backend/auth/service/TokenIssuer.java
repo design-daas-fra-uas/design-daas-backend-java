@@ -5,8 +5,8 @@ import de.frauas.design.backend.auth.model.RefreshTokenEntity;
 import de.frauas.design.backend.auth.repository.AccessTokenRepository;
 import de.frauas.design.backend.auth.repository.RefreshTokenRepository;
 import de.frauas.design.backend.user.model.BaseUser;
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -31,8 +31,8 @@ import java.util.UUID;
  * containing personal data.</p>
  */
 @Component
-@Slf4j
 public class TokenIssuer {
+    private static final Logger log = LoggerFactory.getLogger(TokenIssuer.class);
 
     /**
      * Cryptographically secure random for refresh token generation. {@link SecureRandom}
@@ -62,7 +62,6 @@ public class TokenIssuer {
      * {@code expires_in} field of the token response, without duplicating the
      * config lookup.
      */
-    @Getter
     private final long accessTokenTtlSeconds;
 
     /**
@@ -142,5 +141,9 @@ public class TokenIssuer {
         refreshTokenRepository.save(rt);
         log.debug("createRefreshToken — issued userId={}", user.getId());
         return tokenValue;
+    }
+
+    public long getAccessTokenTtlSeconds() {
+        return this.accessTokenTtlSeconds;
     }
 }

@@ -7,9 +7,9 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -31,9 +31,8 @@ import java.io.IOException;
  */
 @Component
 @Order(-200)
-@RequiredArgsConstructor
-@Slf4j
 public class RateLimitingFilter extends OncePerRequestFilter {
+    private static final Logger log = LoggerFactory.getLogger(RateLimitingFilter.class);
 
     private static final String AUTH_TOKEN_PATH = "/oauth2/user/token";
     private static final String REGISTER_PATH = "/user";
@@ -43,6 +42,15 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     private final RateLimitingProperties properties;
     private final RateLimiter rateLimiter;
     private final ClientIpResolver clientIpResolver;
+
+    public RateLimitingFilter(
+            RateLimitingProperties properties,
+            RateLimiter rateLimiter,
+            ClientIpResolver clientIpResolver) {
+        this.properties = properties;
+        this.rateLimiter = rateLimiter;
+        this.clientIpResolver = clientIpResolver;
+    }
 
     @Override
     protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {

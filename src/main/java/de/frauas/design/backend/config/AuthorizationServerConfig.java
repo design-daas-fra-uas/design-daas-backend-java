@@ -9,8 +9,8 @@ import de.frauas.design.backend.auth.repository.AccessTokenRepository;
 import de.frauas.design.backend.auth.service.TokenRevocationValidator;
 import de.frauas.design.backend.config.properties.OAuth2Properties;
 import de.frauas.design.backend.user.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
@@ -44,14 +44,17 @@ import java.util.UUID;
  * token revocation.</p>
  */
 @Configuration
-@RequiredArgsConstructor
-@Slf4j
 public class AuthorizationServerConfig {
+    private static final Logger log = LoggerFactory.getLogger(AuthorizationServerConfig.class);
 
     private static final String RSA_KEY_FILE = "rsa-jwk.json";
     private static final int RSA_KEY_SIZE = 2048;
 
     private final OAuth2Properties oauth2Properties;
+
+    public AuthorizationServerConfig(OAuth2Properties oauth2Properties) {
+        this.oauth2Properties = oauth2Properties;
+    }
 
     /**
      * Creates the JWK source used for signing and validating JWTs.

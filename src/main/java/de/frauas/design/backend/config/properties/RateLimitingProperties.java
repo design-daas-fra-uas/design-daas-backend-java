@@ -1,8 +1,6 @@
 package de.frauas.design.backend.config.properties;
 
 import jakarta.validation.constraints.Min;
-import lombok.Getter;
-import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -15,8 +13,6 @@ import java.util.List;
  * token-bucket strategy. Rate limiting can be disabled for tests
  * or other environments through {@code app.rate-limiting.enabled}.</p>
  */
-@Getter
-@Setter
 @Validated
 @ConfigurationProperties(prefix = "app.rate-limiting")
 public class RateLimitingProperties {
@@ -58,4 +54,52 @@ public class RateLimitingProperties {
      * sources should use the direct remote address to prevent IP spoofing.</p>
      */
     private List<String> trustedProxyRanges = List.of("127.0.0.1/32", "::1/128");
+
+    public boolean isEnabled() {
+        return this.enabled;
+    }
+
+    public int getAuthTokenRequestsPerMinute() {
+        return this.authTokenRequestsPerMinute;
+    }
+
+    public int getRegisterRequestsPerMinute() {
+        return this.registerRequestsPerMinute;
+    }
+
+    public int getValidateEmailRequestsPerMinute() {
+        return this.validateEmailRequestsPerMinute;
+    }
+
+    public int getResendCodeRequestsPerMinute() {
+        return this.resendCodeRequestsPerMinute;
+    }
+
+    public List<String> getTrustedProxyRanges() {
+        return this.trustedProxyRanges;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public void setAuthTokenRequestsPerMinute(int authTokenRequestsPerMinute) {
+        this.authTokenRequestsPerMinute = authTokenRequestsPerMinute;
+    }
+
+    public void setRegisterRequestsPerMinute(int registerRequestsPerMinute) {
+        this.registerRequestsPerMinute = registerRequestsPerMinute;
+    }
+
+    public void setValidateEmailRequestsPerMinute(int validateEmailRequestsPerMinute) {
+        this.validateEmailRequestsPerMinute = validateEmailRequestsPerMinute;
+    }
+
+    public void setResendCodeRequestsPerMinute(int resendCodeRequestsPerMinute) {
+        this.resendCodeRequestsPerMinute = resendCodeRequestsPerMinute;
+    }
+
+    public void setTrustedProxyRanges(List<String> trustedProxyRanges) {
+        this.trustedProxyRanges = trustedProxyRanges;
+    }
 }

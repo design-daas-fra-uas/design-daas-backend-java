@@ -79,18 +79,15 @@ class DesktopServiceTest {
             List<DesktopDto> result = desktopService.getAllDesktops();
 
             assertThat(result).hasSize(1);
-            assertThat(result.get(0).getId()).isEqualTo(1);
+            assertThat(result.get(0).id()).isEqualTo(1);
         }
 
         @Test
         @DisplayName("createDesktop links created sub-groups to the desktop")
         void createDesktop_withGroups_linksGroups() {
-            DesktopCreateRequest.SubGroupRequest subGroupRequest = new DesktopCreateRequest.SubGroupRequest();
-            subGroupRequest.setDescription("Sub Group");
+            DesktopCreateRequest.SubGroupRequest subGroupRequest = new DesktopCreateRequest.SubGroupRequest("Sub Group");
 
-            DesktopCreateRequest request = new DesktopCreateRequest();
-            request.setDescription("Desktop Description");
-            request.setGroups(List.of(subGroupRequest));
+            DesktopCreateRequest request = new DesktopCreateRequest("Desktop Description", List.of(subGroupRequest));
 
             when(desktopRepository.save(any())).thenAnswer(invocation -> {
                 Desktop desktop = invocation.getArgument(0);
@@ -116,11 +113,8 @@ class DesktopServiceTest {
         @Test
         @DisplayName("createDesktop rejects a sub-group description that already exists")
         void createDesktop_duplicateSubGroup_throws() {
-            DesktopCreateRequest.SubGroupRequest subGroupRequest = new DesktopCreateRequest.SubGroupRequest();
-            subGroupRequest.setDescription("Sub Group");
-            DesktopCreateRequest request = new DesktopCreateRequest();
-            request.setDescription("Desktop Description");
-            request.setGroups(List.of(subGroupRequest));
+            DesktopCreateRequest.SubGroupRequest subGroupRequest = new DesktopCreateRequest.SubGroupRequest("Sub Group");
+            DesktopCreateRequest request = new DesktopCreateRequest("Desktop Description", List.of(subGroupRequest));
             when(desktopGroupRepository.existsByDescription("Sub Group")).thenReturn(true);
 
             assertThatThrownBy(() -> desktopService.createDesktop(request))
@@ -165,8 +159,7 @@ class DesktopServiceTest {
         }
 
         private DesktopGroupCreateRequest groupRequest(String description) {
-            DesktopGroupCreateRequest req = new DesktopGroupCreateRequest();
-            req.setDescription(description);
+            DesktopGroupCreateRequest req = new DesktopGroupCreateRequest(description);
             return req;
         }
 
@@ -184,7 +177,7 @@ class DesktopServiceTest {
             List<DesktopGroupDto> result = desktopService.getAllDesktopGroups();
 
             assertThat(result).hasSize(1);
-            assertThat(result.get(0).getDesktopIds()).containsExactly(7);
+            assertThat(result.get(0).desktopIds()).containsExactly(7);
         }
     }
 

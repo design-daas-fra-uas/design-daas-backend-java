@@ -12,8 +12,8 @@ import de.frauas.design.backend.permission.repository.EndpointUserGroupAccessRep
 import de.frauas.design.backend.user.model.Admin;
 import de.frauas.design.backend.user.model.BaseUser;
 import de.frauas.design.backend.user.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,10 +45,9 @@ import java.util.function.Supplier;
  * <p>Admins skip the cascade and are always allowed: they manage the platform, and without this
  * an empty rule table would lock them out the moment design-daas switches the check on.</p>
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class PermissionService {
+    private static final Logger log = LoggerFactory.getLogger(PermissionService.class);
 
     private static final String UNKNOWN_USER_NAME = "unknown";
     private static final int UNRESOLVED_USER_ID = 0;
@@ -58,6 +57,19 @@ public class PermissionService {
     private final EndpointGroupUserAccessRepository endpointGroupUserAccessRepo;
     private final EndpointGroupUserGroupAccessRepository endpointGroupUserGroupAccessRepo;
     private final UserRepository userRepository;
+
+    public PermissionService(
+            EndpointUserAccessRepository endpointUserAccessRepo,
+            EndpointUserGroupAccessRepository endpointUserGroupAccessRepo,
+            EndpointGroupUserAccessRepository endpointGroupUserAccessRepo,
+            EndpointGroupUserGroupAccessRepository endpointGroupUserGroupAccessRepo,
+            UserRepository userRepository) {
+        this.endpointUserAccessRepo = endpointUserAccessRepo;
+        this.endpointUserGroupAccessRepo = endpointUserGroupAccessRepo;
+        this.endpointGroupUserAccessRepo = endpointGroupUserAccessRepo;
+        this.endpointGroupUserGroupAccessRepo = endpointGroupUserGroupAccessRepo;
+        this.userRepository = userRepository;
+    }
 
     /**
      * Checks whether {@code userId} is allowed to invoke {@code functionName}, applying the

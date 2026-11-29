@@ -1,6 +1,5 @@
 package de.frauas.design.backend.auth.exception;
 
-import lombok.Getter;
 
 /**
  * Base type for every reason {@code GET /oauth2/user/session} may reject a JWT
@@ -13,7 +12,6 @@ import lombok.Getter;
  * {@link SessionExceptionHandler} only needs to know about this common base class to map
  * any of them to the right HTTP response.</p>
  */
-@Getter
 public abstract class SessionException extends RuntimeException {
 
     /**
@@ -30,5 +28,13 @@ public abstract class SessionException extends RuntimeException {
         super(description);
         this.status = status;
         this.error = error;
+    }
+
+    public int getStatus() {
+        return this.status;
+    }
+
+    public String getError() {
+        return this.error;
     }
 }

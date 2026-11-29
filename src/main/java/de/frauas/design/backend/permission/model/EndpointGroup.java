@@ -10,10 +10,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,10 +20,6 @@ import java.util.List;
  */
 @Entity
 @Table(name = "endpoint_groups")
-@Getter
-@Setter
-@NoArgsConstructor
-@ToString(exclude = "endpoints")
 public class EndpointGroup {
 
     @Id
@@ -46,4 +38,44 @@ public class EndpointGroup {
             joinColumns = @JoinColumn(name = "endpoint_group_id"),
             inverseJoinColumns = @JoinColumn(name = "endpoint_id"))
     private List<Endpoint> endpoints = new ArrayList<>();
+
+    public EndpointGroup() {
+    }
+
+    public Integer getId() {
+        return this.id;
+    }
+
+    public String getName() {
+        return this.name;
+    }
+
+    public String getDescription() {
+        return this.description;
+    }
+
+    public List<Endpoint> getEndpoints() {
+        return this.endpoints;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public void setEndpoints(List<Endpoint> endpoints) {
+        this.endpoints = endpoints;
+    }
+
+    @Override
+    public String toString() {
+        return "EndpointGroup(id=" + this.getId() + ", name=" + this.getName() + ", description=" + this.getDescription() + ")";
+    }
 }

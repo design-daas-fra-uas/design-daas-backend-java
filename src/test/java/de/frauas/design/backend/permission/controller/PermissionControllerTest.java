@@ -56,7 +56,7 @@ class PermissionControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getResult()).isEqualTo("allow");
+        assertThat(response.getBody().result()).isEqualTo("allow");
         verify(jwtUserResolver).resolveFromRawToken("raw-token");
         verify(jwtUserResolver, never()).resolveFromAuthenticatedJwt(authJwt);
     }
@@ -70,8 +70,8 @@ class PermissionControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getResult()).isEqualTo("deny");
-        assertThat(response.getBody().getUser()).containsEntry("id", 0).containsEntry("name", "unknown");
+        assertThat(response.getBody().result()).isEqualTo("deny");
+        assertThat(response.getBody().user()).containsEntry("id", 0).containsEntry("name", "unknown");
         verifyNoInteractions(permissionService);
     }
 }

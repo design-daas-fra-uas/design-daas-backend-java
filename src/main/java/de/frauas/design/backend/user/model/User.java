@@ -6,10 +6,6 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,10 +13,6 @@ import java.util.List;
 /** A regular (non-admin) user; may belong to zero or more {@link UserGroup}s. */
 @Entity
 @DiscriminatorValue("user")
-@Getter
-@Setter
-@NoArgsConstructor
-@ToString(callSuper = true, exclude = "groups")
 public class User extends BaseUser {
 
     @ManyToMany(fetch = FetchType.LAZY)
@@ -30,8 +22,24 @@ public class User extends BaseUser {
             inverseJoinColumns = @JoinColumn(name = "user_group_id"))
     private List<UserGroup> groups = new ArrayList<>();
 
+    public User() {
+    }
+
     @Override
     public String getRole() {
         return "user";
+    }
+
+    public List<UserGroup> getGroups() {
+        return this.groups;
+    }
+
+    public void setGroups(List<UserGroup> groups) {
+        this.groups = groups;
+    }
+
+    @Override
+    public String toString() {
+        return "User(super=" + super.toString() + ")";
     }
 }

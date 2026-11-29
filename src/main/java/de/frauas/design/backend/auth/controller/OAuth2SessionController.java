@@ -5,8 +5,8 @@ import de.frauas.design.backend.auth.exception.SessionEndpoint;
 import de.frauas.design.backend.auth.exception.SessionException;
 import de.frauas.design.backend.auth.exception.SessionExceptionHandler;
 import de.frauas.design.backend.auth.service.SessionService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -23,13 +23,16 @@ import org.springframework.web.bind.annotation.RestController;
  * responses by {@link SessionExceptionHandler}, not here, so this class has no
  * knowledge of error-response shapes at all.</p>
  */
-@Slf4j
 @RestController
-@RequiredArgsConstructor
 @SessionEndpoint
 public class OAuth2SessionController {
+    private static final Logger log = LoggerFactory.getLogger(OAuth2SessionController.class);
 
     private final SessionService sessionService;
+
+    public OAuth2SessionController(SessionService sessionService) {
+        this.sessionService = sessionService;
+    }
 
     /**
      * Returns a minimal summary of the currently authenticated user's session.

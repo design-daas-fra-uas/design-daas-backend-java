@@ -6,8 +6,8 @@ import de.frauas.design.backend.auth.exception.TokenEndpoint;
 import de.frauas.design.backend.auth.service.JwtUserResolver;
 import de.frauas.design.backend.auth.service.TokenRevocationService;
 import de.frauas.design.backend.auth.service.TokenService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -32,14 +32,22 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/oauth2/user")
-@RequiredArgsConstructor
-@Slf4j
 @TokenEndpoint
 public class TokenController {
+    private static final Logger log = LoggerFactory.getLogger(TokenController.class);
 
     private final TokenService tokenService;
     private final TokenRevocationService tokenRevocationService;
     private final JwtUserResolver jwtUserResolver;
+
+    public TokenController(
+            TokenService tokenService,
+            TokenRevocationService tokenRevocationService,
+            JwtUserResolver jwtUserResolver) {
+        this.tokenService = tokenService;
+        this.tokenRevocationService = tokenRevocationService;
+        this.jwtUserResolver = jwtUserResolver;
+    }
 
     /**
      * Issues (or refreshes) an OAuth2 access/refresh token pair.

@@ -4,7 +4,8 @@ import de.frauas.design.backend.shared.dto.ErrorResponse;
 import de.frauas.design.backend.shared.exception.ConflictException;
 import de.frauas.design.backend.shared.logging.RequestIdFilter;
 import jakarta.validation.ConstraintViolationException;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -37,9 +38,9 @@ import java.util.stream.Collectors;
  * the request id from {@link RequestIdFilter}, which also appears on every other log line
  * of the request, so operators can find the whole request in the logs.</p>
  */
-@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /** Maps "not found" exceptions (e.g. {@code UserNotFoundException}) to 404. */
     @ExceptionHandler(NoSuchElementException.class)

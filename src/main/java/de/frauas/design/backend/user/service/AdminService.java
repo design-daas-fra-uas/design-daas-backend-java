@@ -8,8 +8,8 @@ import de.frauas.design.backend.user.exception.AdminDeletionNotAllowedException;
 import de.frauas.design.backend.user.exception.AdminNotFoundException;
 import de.frauas.design.backend.user.model.Admin;
 import de.frauas.design.backend.user.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,15 +22,25 @@ import java.util.List;
  * <p>Unlike regular users ({@link UserService}), admins are enabled
  * immediately and are not subject to email verification.</p>
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class AdminService {
+    private static final Logger log = LoggerFactory.getLogger(AdminService.class);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AccountValidator accountValidator;
     private final MailService mailService;
+
+    public AdminService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            AccountValidator accountValidator,
+            MailService mailService) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.accountValidator = accountValidator;
+        this.mailService = mailService;
+    }
 
     /**
      * Returns every admin account.
@@ -67,13 +77,13 @@ public class AdminService {
      */
     @Transactional
     public AdminDto createAdmin(CreateAdminRequest request) {
-        log.debug("createAdmin — email={}", LogMasking.maskEmail(request.getEmail()));
-        accountValidator.validatePassword(request.getPassword());
-        accountValidator.assertEmailAvailable(request.getEmail(), null);
+        log.debug("createAdmin — email={}", LogMasking.maskEmail(request.email()));
+        accountValidator.validatePassword(request.password());
+        accountValidator.assertEmailAvailable(request.email(), null);
         Admin admin = new Admin();
-        admin.setName(request.getName());
-        admin.setEmail(request.getEmail());
-        admin.setPassword(passwordEncoder.encode(request.getPassword()));
+        admin.setName(request.name());
+        admin.setEmail(request.email());
+        admin.setPassword(passwordEncoder.encode(request.password()));
         admin.setEnabled(true);
         userRepository.save(admin);
         log.info("createAdmin — admin created id={} email={}", admin.getId(), LogMasking.maskEmail(admin.getEmail()));

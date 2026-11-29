@@ -4,7 +4,8 @@ import de.frauas.design.backend.auth.model.AccessTokenEntity;
 import de.frauas.design.backend.auth.repository.AccessTokenRepository;
 import de.frauas.design.backend.user.model.BaseUser;
 import de.frauas.design.backend.user.repository.UserRepository;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
@@ -26,8 +27,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
  * standard JWT validation (alongside the default expiry/issued-at checks) for every
  * request that goes through {@code oauth2ResourceServer().jwt(...)}.</p>
  */
-@Slf4j
 public class TokenRevocationValidator implements OAuth2TokenValidator<Jwt> {
+    private static final Logger log = LoggerFactory.getLogger(TokenRevocationValidator.class);
 
     private static final OAuth2Error REVOKED_ERROR =
             new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN, "The access token has been revoked or is unknown", null);

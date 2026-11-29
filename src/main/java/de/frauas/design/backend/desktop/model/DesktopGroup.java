@@ -10,11 +10,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,16 +20,10 @@ import java.util.List;
  */
 @Entity
 @Table(name = "desktop_groups")
-@Getter
-@Setter
-@NoArgsConstructor
-@ToString(exclude = {"desktops", "userGroups"})
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class DesktopGroup {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @EqualsAndHashCode.Include
     private Integer id;
 
     @Column(nullable = false, unique = true)
@@ -49,4 +38,69 @@ public class DesktopGroup {
 
     @ManyToMany(mappedBy = "desktopGroups", fetch = FetchType.LAZY)
     private List<de.frauas.design.backend.user.model.UserGroup> userGroups = new ArrayList<>();
+
+    public DesktopGroup() {
+    }
+
+    public Integer getId() {
+        return this.id;
+    }
+
+    public String getDescription() {
+        return this.description;
+    }
+
+    public List<Desktop> getDesktops() {
+        return this.desktops;
+    }
+
+    public List<de.frauas.design.backend.user.model.UserGroup> getUserGroups() {
+        return this.userGroups;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public void setDesktops(List<Desktop> desktops) {
+        this.desktops = desktops;
+    }
+
+    public void setUserGroups(List<de.frauas.design.backend.user.model.UserGroup> userGroups) {
+        this.userGroups = userGroups;
+    }
+
+    @Override
+    public String toString() {
+        return "DesktopGroup(id=" + this.getId() + ", description=" + this.getDescription() + ")";
+    }
+
+    @Override
+    public boolean equals(final Object o) {
+        if (o == this) return true;
+        if (!(o instanceof DesktopGroup)) return false;
+        final DesktopGroup other = (DesktopGroup) o;
+        if (!other.canEqual((Object) this)) return false;
+        final Object this$id = this.getId();
+        final Object other$id = other.getId();
+        if (this$id == null ? other$id != null : !this$id.equals(other$id)) return false;
+        return true;
+    }
+
+    protected boolean canEqual(final Object other) {
+        return other instanceof DesktopGroup;
+    }
+
+    @Override
+    public int hashCode() {
+        final int PRIME = 59;
+        int result = 1;
+        final Object $id = this.getId();
+        result = result * PRIME + ($id == null ? 43 : $id.hashCode());
+        return result;
+    }
 }

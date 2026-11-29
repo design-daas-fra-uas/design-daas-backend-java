@@ -1,6 +1,5 @@
 package de.frauas.design.backend.auth.exception;
 
-import lombok.Getter;
 
 /**
  * Base type for every reason {@code POST /oauth2/user/token} may reject a password
@@ -13,7 +12,6 @@ import lombok.Getter;
  * {@link TokenExceptionHandler} only needs to know about this common base class to map
  * any of them to the right HTTP response.</p>
  */
-@Getter
 public abstract class TokenGrantException extends RuntimeException {
 
     /**
@@ -30,5 +28,13 @@ public abstract class TokenGrantException extends RuntimeException {
         super(description);
         this.status = status;
         this.error = error;
+    }
+
+    public int getStatus() {
+        return this.status;
+    }
+
+    public String getError() {
+        return this.error;
     }
 }

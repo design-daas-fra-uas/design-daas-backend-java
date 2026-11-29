@@ -8,8 +8,8 @@ import de.frauas.design.backend.desktop.service.DesktopService;
 import de.frauas.design.backend.shared.security.Authorities;
 import de.frauas.design.backend.user.exception.UserGroupNotFoundException;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,13 +26,16 @@ import java.util.List;
  * REST endpoints for desktop-group CRUD and user-group association management.
  * All endpoints require the {@code SCOPE_admin} authority (enforced class-wide).
  */
-@Slf4j
 @RestController
-@RequiredArgsConstructor
 @PreAuthorize(Authorities.IS_ADMIN)
 public class DesktopGroupController {
+    private static final Logger log = LoggerFactory.getLogger(DesktopGroupController.class);
 
     private final DesktopService desktopService;
+
+    public DesktopGroupController(DesktopService desktopService) {
+        this.desktopService = desktopService;
+    }
 
     /**
      * Lists all desktop groups.
@@ -61,7 +64,7 @@ public class DesktopGroupController {
     @PostMapping("/desktop_group")
     public ResponseEntity<Void> createDesktopGroup(@Valid @RequestBody DesktopGroupCreateRequest request) {
 
-        log.info("POST /desktop_group — creating desktop group description={}", request.getDescription());
+        log.info("POST /desktop_group — creating desktop group description={}", request.description());
 
         desktopService.createDesktopGroup(request);
 

@@ -13,8 +13,8 @@ import de.frauas.design.backend.user.model.User;
 import de.frauas.design.backend.user.model.UserGroup;
 import de.frauas.design.backend.user.repository.UserGroupRepository;
 import de.frauas.design.backend.user.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -34,10 +34,9 @@ import java.util.stream.Collectors;
  * Core business logic for regular-user registration, verification, and CRUD, plus the
  * application-access request flow.
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class UserService {
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     /** Cryptographically secure random for registration code generation. */
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
@@ -56,6 +55,23 @@ public class UserService {
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
+    public UserService(
+            UserRepository userRepository,
+            UserGroupRepository userGroupRepository,
+            PasswordEncoder passwordEncoder,
+            MailService mailService,
+            AccountValidator accountValidator,
+            ApplicationEventPublisher eventPublisher,
+            Clock clock) {
+        this.userRepository = userRepository;
+        this.userGroupRepository = userGroupRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.mailService = mailService;
+        this.accountValidator = accountValidator;
+        this.eventPublisher = eventPublisher;
+        this.clock = clock;
+    }
+
     /**
      * Registers a new, disabled user and emails them a registration code that must be
      * confirmed via {@link #validateEmail} before the account can log in.
@@ -67,17 +83,17 @@ public class UserService {
      */
     @Transactional
     public UserDto createUser(CreateUserRequest request) {
-        log.debug("createUser — email={}", LogMasking.maskEmail(request.getEmail()));
-        accountValidator.validatePassword(request.getPassword());
-        accountValidator.assertEmailAvailable(request.getEmail(), null);
+        log.debug("createUser — email={}", LogMasking.maskEmail(request.email()));
+        accountValidator.validatePassword(request.password());
+        accountValidator.assertEmailAvailable(request.email(), null);
         User user = new User();
-        user.setName(request.getName());
-        user.setEmail(request.getEmail());
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setName(request.name());
+        user.setEmail(request.email());
+        user.setPassword(passwordEncoder.encode(request.password()));
         user.setEnabled(false);
         issueRegistrationCode(user);
-        if (request.getGroups() != null && !request.getGroups().isEmpty()) {
-            user.setGroups(loadGroupsOrThrow(request.getGroups()));
+        if (request.groups() != null && !request.groups().isEmpty()) {
+            user.setGroups(loadGroupsOrThrow(request.groups()));
         }
         userRepository.save(user);
         log.info("createUser — user created id={} email={}", user.getId(), LogMasking.maskEmail(user.getEmail()));
@@ -187,20 +203,20 @@ public class UserService {
     public UserDto updateUser(Integer id, PatchUserRequest request) {
         log.debug("updateUser — id={}", id);
         User user = getUserOrThrow(id);
-        if (request.getName() != null) {
-            user.setName(request.getName());
+        if (request.name() != null) {
+            user.setName(request.name());
         }
-        if (request.getEmail() != null && !request.getEmail().equals(user.getEmail())) {
-            accountValidator.assertEmailAvailable(request.getEmail(), id);
-            user.setEmail(request.getEmail());
+        if (request.email() != null && !request.email().equals(user.getEmail())) {
+            accountValidator.assertEmailAvailable(request.email(), id);
+            user.setEmail(request.email());
         }
-        if (request.getPassword() != null) {
-            accountValidator.validatePassword(request.getPassword());
-            user.setPassword(passwordEncoder.encode(request.getPassword()));
+        if (request.password() != null) {
+            accountValidator.validatePassword(request.password());
+            user.setPassword(passwordEncoder.encode(request.password()));
             eventPublisher.publishEvent(new UserSessionsInvalidatedEvent(id));
         }
-        if (request.getGroups() != null) {
-            user.setGroups(loadGroupsOrThrow(request.getGroups()));
+        if (request.groups() != null) {
+            user.setGroups(loadGroupsOrThrow(request.groups()));
         }
         userRepository.save(user);
         log.info("updateUser — user updated id={}", id);

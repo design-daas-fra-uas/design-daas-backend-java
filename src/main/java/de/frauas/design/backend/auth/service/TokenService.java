@@ -17,8 +17,8 @@ import de.frauas.design.backend.shared.util.LogMasking;
 import de.frauas.design.backend.user.model.BaseUser;
 import de.frauas.design.backend.user.repository.UserRepository;
 import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,9 +46,8 @@ import java.util.UUID;
  * this class just coordinates them.</p>
  */
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class TokenService {
+    private static final Logger log = LoggerFactory.getLogger(TokenService.class);
 
     /**
      * Token type advertised to clients, per RFC 6749 §5.1.
@@ -70,6 +69,23 @@ public class TokenService {
      * as real password hashes; a cheaper hash would make unknown e-mails answer faster.
      */
     private volatile String dummyHash;
+
+    public TokenService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            RefreshTokenRepository refreshTokenRepository,
+            AccountLockoutService accountLockoutService,
+            ScopeResolver scopeResolver,
+            TokenIssuer tokenIssuer,
+            Clock clock) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.accountLockoutService = accountLockoutService;
+        this.scopeResolver = scopeResolver;
+        this.tokenIssuer = tokenIssuer;
+        this.clock = clock;
+    }
 
     // -------------------------------------------------------------------------
     // Grant dispatch

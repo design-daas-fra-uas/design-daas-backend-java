@@ -6,9 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 import java.time.Instant;
 
@@ -20,9 +17,6 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "refresh_tokens")
-@Getter
-@Setter
-@NoArgsConstructor
 public class RefreshTokenEntity {
 
     @Id
@@ -56,6 +50,9 @@ public class RefreshTokenEntity {
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
+    public RefreshTokenEntity() {
+    }
+
     /**
      * Marks this token as consumed/revoked (e.g. on rotation or logout).
      */
@@ -64,5 +61,69 @@ public class RefreshTokenEntity {
             this.revoked = true;
             this.revokedAt = Instant.now();
         }
+    }
+
+    public Long getId() {
+        return this.id;
+    }
+
+    public String getTokenValue() {
+        return this.tokenValue;
+    }
+
+    public Integer getUserId() {
+        return this.userId;
+    }
+
+    public String getScope() {
+        return this.scope;
+    }
+
+    public Instant getCreatedAt() {
+        return this.createdAt;
+    }
+
+    public Instant getExpiresAt() {
+        return this.expiresAt;
+    }
+
+    public boolean isRevoked() {
+        return this.revoked;
+    }
+
+    public Instant getRevokedAt() {
+        return this.revokedAt;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public void setTokenValue(String tokenValue) {
+        this.tokenValue = tokenValue;
+    }
+
+    public void setUserId(Integer userId) {
+        this.userId = userId;
+    }
+
+    public void setScope(String scope) {
+        this.scope = scope;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public void setExpiresAt(Instant expiresAt) {
+        this.expiresAt = expiresAt;
+    }
+
+    public void setRevoked(boolean revoked) {
+        this.revoked = revoked;
+    }
+
+    public void setRevokedAt(Instant revokedAt) {
+        this.revokedAt = revokedAt;
     }
 }
