@@ -238,7 +238,7 @@ revoked. Of two concurrent requests with the same token, exactly one succeeds; t
 |---|---|---|---|
 | Unverified | `enabled = false`, `registration_code` set | No | The code expires after 24 hours; a new one can be requested |
 | Active | `enabled = true` | Yes | Admins start in this state |
-| Locked | `locked_until` in the future | No | Lasts 15 minutes. Only a later successful login resets the counter |
+| Locked | `login_attempts.locked_until` in the future | No, from the address that failed | 5 failures in 15 minutes lock the account **for that client address** for 15 minutes; the owner logging in from another address is not affected, so the lock cannot be used to keep an admin out. A successful login clears the counter of that address |
 | Disabled | `enabled = false` | No | All tokens are revoked at the moment of disabling |
 | Deleted | Row removed | No | Tokens, memberships and rules are removed; a notice is e-mailed |
 

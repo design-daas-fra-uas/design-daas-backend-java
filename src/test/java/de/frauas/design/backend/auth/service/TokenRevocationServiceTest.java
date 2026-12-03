@@ -56,7 +56,7 @@ class TokenRevocationServiceTest {
         AccessTokenEntity access = new AccessTokenEntity();
         RefreshTokenEntity refresh = refreshToken(7);
         when(accessTokenRepository.findByJti("jti")).thenReturn(Optional.of(access));
-        when(refreshTokenRepository.findActiveByTokenValue("rt")).thenReturn(Optional.of(refresh));
+        when(refreshTokenRepository.findByTokenHash(TokenHasher.sha256("rt"))).thenReturn(Optional.of(refresh));
 
         service.logout(7, "jti", "rt");
 
@@ -70,7 +70,7 @@ class TokenRevocationServiceTest {
     @DisplayName("logout never revokes another user's refresh token")
     void logoutKeepsForeignRefreshToken() {
         RefreshTokenEntity foreign = refreshToken(8);
-        when(refreshTokenRepository.findActiveByTokenValue("rt")).thenReturn(Optional.of(foreign));
+        when(refreshTokenRepository.findByTokenHash(TokenHasher.sha256("rt"))).thenReturn(Optional.of(foreign));
 
         service.logout(7, null, "rt");
 

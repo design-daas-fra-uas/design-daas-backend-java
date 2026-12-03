@@ -39,7 +39,10 @@ import static java.time.Clock.systemUTC;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -73,11 +76,15 @@ class TokenServiceTest {
     @Mock
     Jwt encodedJwt;
 
+    @Mock
+    AccountLockoutService accountLockoutService;
+
+    static final String IP = "203.0.113.7";
+
     TokenService tokenService;
 
     @BeforeEach
     void setUp() {
-        AccountLockoutService accountLockoutService = new AccountLockoutService(userRepository, systemUTC());
         ScopeResolver scopeResolver = new ScopeResolver();
         TokenIssuer tokenIssuer = new TokenIssuer(
                 jwtEncoder,
@@ -124,13 +131,13 @@ class TokenServiceTest {
         @Test
         @DisplayName("throws InvalidRequestException(400) when username or password is missing")
         void missingCredentials_returnsBadRequest() {
-            assertThatThrownBy(() -> tokenService.passwordGrant(null, PASSWORD, ""))
+            assertThatThrownBy(() -> tokenService.passwordGrant(null, PASSWORD, "", IP))
                     .isInstanceOf(InvalidRequestException.class)
                     .extracting(ex -> ((InvalidRequestException) ex).getStatus())
                     .isEqualTo(400);
-            assertThatThrownBy(() -> tokenService.passwordGrant("   ", PASSWORD, ""))
+            assertThatThrownBy(() -> tokenService.passwordGrant("   ", PASSWORD, "", IP))
                     .isInstanceOf(InvalidRequestException.class);
-            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, "   ", ""))
+            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, "   ", "", IP))
                     .isInstanceOf(InvalidRequestException.class);
             verifyNoInteractions(userRepository);
         }
@@ -141,7 +148,7 @@ class TokenServiceTest {
             when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
             when(passwordEncoder.encode(anyString())).thenReturn(DUMMY_HASH);
 
-            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, PASSWORD, ""))
+            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, PASSWORD, "", IP))
                     .isInstanceOf(InvalidCredentialsException.class)
                     .extracting(ex -> ((InvalidCredentialsException) ex).getStatus())
                     .isEqualTo(401);
@@ -151,45 +158,39 @@ class TokenServiceTest {
         }
 
         @Test
-        @DisplayName("throws AccountLockedException(429) when the account is locked")
+        @DisplayName("throws AccountLockedException(429) when the account is locked for this address")
         void lockedAccount_returnsTooManyRequests() {
-            User user = user();
-            user.setLockedUntil(Instant.now().plusSeconds(60));
-            when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+            doThrow(new AccountLockedException()).when(accountLockoutService).assertNotLocked(EMAIL, IP);
 
-            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, PASSWORD, ""))
+            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, PASSWORD, "", IP))
                     .isInstanceOf(AccountLockedException.class)
                     .extracting(ex -> ((AccountLockedException) ex).getStatus())
                     .isEqualTo(429);
             verify(passwordEncoder, never()).matches(anyString(), anyString());
+            verifyNoInteractions(userRepository);
         }
 
         @Test
-        @DisplayName("wrong password increments failedLoginAttempts and throws InvalidCredentialsException(401)")
-        void wrongPassword_incrementsFailedAttempts() {
+        @DisplayName("a wrong password is counted for the account and the address and throws 401")
+        void wrongPassword_isCounted() {
             User user = user();
             when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
             when(passwordEncoder.matches(PASSWORD, HASH)).thenReturn(false);
 
-            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, PASSWORD, ""))
+            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, PASSWORD, "", IP))
                     .isInstanceOf(InvalidCredentialsException.class);
-            assertThat(user.getFailedLoginAttempts()).isEqualTo(1);
-            verify(userRepository).save(user);
+            verify(accountLockoutService).recordFailedAttempt(EMAIL, IP);
         }
 
         @Test
-        @DisplayName("locks the account after MAX_FAILED_ATTEMPTS consecutive failures")
-        void wrongPassword_locksAccountAfterThreshold() {
-            User user = user();
-            user.setFailedLoginAttempts(4); // one more failure reaches the threshold of 5
-            when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
-            when(passwordEncoder.matches(PASSWORD, HASH)).thenReturn(false);
+        @DisplayName("an unknown e-mail is counted too, so a lock does not tell whether the account exists")
+        void unknownUser_isCounted() {
+            when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
+            when(passwordEncoder.encode(anyString())).thenReturn(DUMMY_HASH);
 
-            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, PASSWORD, ""))
+            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, PASSWORD, "", IP))
                     .isInstanceOf(InvalidCredentialsException.class);
-
-            assertThat(user.getFailedLoginAttempts()).isEqualTo(5);
-            assertThat(user.getLockedUntil()).isNotNull().isAfter(Instant.now());
+            verify(accountLockoutService).recordFailedAttempt(EMAIL, IP);
         }
 
         @Test
@@ -200,7 +201,7 @@ class TokenServiceTest {
             when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
             when(passwordEncoder.matches(PASSWORD, HASH)).thenReturn(true);
 
-            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, PASSWORD, ""))
+            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, PASSWORD, "", IP))
                     .isInstanceOf(AccountDisabledException.class)
                     .extracting(ex -> ((AccountDisabledException) ex).getError())
                     .isEqualTo("invalid_grant");
@@ -213,7 +214,7 @@ class TokenServiceTest {
             when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
             when(passwordEncoder.matches(PASSWORD, HASH)).thenReturn(true);
 
-            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, PASSWORD, "admin"))
+            assertThatThrownBy(() -> tokenService.passwordGrant(EMAIL, PASSWORD, "admin", IP))
                     .isInstanceOf(InvalidScopeException.class)
                     .extracting(ex -> ((InvalidScopeException) ex).getError())
                     .isEqualTo("invalid_scope");
@@ -232,7 +233,7 @@ class TokenServiceTest {
             when(userRepository.findByEmail("admin@example.com")).thenReturn(Optional.of(admin));
             when(passwordEncoder.matches(PASSWORD, HASH)).thenReturn(true);
 
-            TokenResponseDto result = tokenService.passwordGrant("admin@example.com", PASSWORD, "admin");
+            TokenResponseDto result = tokenService.passwordGrant("admin@example.com", PASSWORD, "admin", IP);
 
             assertThat(result.scope()).isEqualTo("admin");
             verify(accessTokenRepository).save(any(AccessTokenEntity.class));
@@ -240,19 +241,16 @@ class TokenServiceTest {
         }
 
         @Test
-        @DisplayName("successful login clears prior lockout state")
+        @DisplayName("successful login clears the failures of this account and address")
         void successfulLogin_resetsLockoutState() {
             User user = user();
-            user.setFailedLoginAttempts(3);
-            user.setLockedUntil(Instant.now().minusSeconds(1)); // already expired
             stubEncoder();
             when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
             when(passwordEncoder.matches(PASSWORD, HASH)).thenReturn(true);
 
-            tokenService.passwordGrant(EMAIL, PASSWORD, "");
+            tokenService.passwordGrant(EMAIL, PASSWORD, "", IP);
 
-            assertThat(user.getFailedLoginAttempts()).isZero();
-            assertThat(user.getLockedUntil()).isNull();
+            verify(accountLockoutService).resetOnSuccess(EMAIL, IP);
         }
 
         @Test
@@ -263,7 +261,7 @@ class TokenServiceTest {
             when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
             when(passwordEncoder.matches(PASSWORD, HASH)).thenReturn(true);
 
-            TokenResponseDto result = tokenService.passwordGrant(EMAIL, PASSWORD, "");
+            TokenResponseDto result = tokenService.passwordGrant(EMAIL, PASSWORD, "", IP);
 
             assertThat(result.scope()).isEqualTo("user");
         }
@@ -277,7 +275,7 @@ class TokenServiceTest {
             when(passwordEncoder.matches(PASSWORD, HASH)).thenReturn(true);
 
             ArgumentCaptor<AccessTokenEntity> atCaptor = ArgumentCaptor.forClass(AccessTokenEntity.class);
-            tokenService.passwordGrant(EMAIL, PASSWORD, "");
+            tokenService.passwordGrant(EMAIL, PASSWORD, "", IP);
 
             verify(accessTokenRepository).save(atCaptor.capture());
             assertThat(atCaptor.getValue().getJti()).isNotBlank();
@@ -308,7 +306,7 @@ class TokenServiceTest {
         @Test
         @DisplayName("throws InvalidRefreshTokenException(401) when refresh token is unknown or already revoked")
         void unknownToken_returnsUnauthorized() {
-            when(refreshTokenRepository.findActiveByTokenValue("bad-token")).thenReturn(Optional.empty());
+            when(refreshTokenRepository.findByTokenHash(TokenHasher.sha256("bad-token"))).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> tokenService.refreshGrant("bad-token"))
                     .isInstanceOf(InvalidRefreshTokenException.class)
@@ -320,10 +318,10 @@ class TokenServiceTest {
         @DisplayName("deletes and rejects an expired refresh token")
         void expiredToken_isDeletedAndRejected() {
             RefreshTokenEntity rt = new RefreshTokenEntity();
-            rt.setTokenValue("expired-token");
+            rt.setTokenHash(TokenHasher.sha256("expired-token"));
             rt.setUserId(1);
             rt.setExpiresAt(Instant.now().minusSeconds(60));
-            when(refreshTokenRepository.findActiveByTokenValue("expired-token")).thenReturn(Optional.of(rt));
+            when(refreshTokenRepository.findByTokenHash(TokenHasher.sha256("expired-token"))).thenReturn(Optional.of(rt));
 
             assertThatThrownBy(() -> tokenService.refreshGrant("expired-token"))
                     .isInstanceOf(ExpiredRefreshTokenException.class);
@@ -336,10 +334,10 @@ class TokenServiceTest {
             User user = user();
             user.setEnabled(false);
             RefreshTokenEntity rt = new RefreshTokenEntity();
-            rt.setTokenValue("valid-token");
+            rt.setTokenHash(TokenHasher.sha256("valid-token"));
             rt.setUserId(1);
             rt.setExpiresAt(Instant.now().plusSeconds(60));
-            when(refreshTokenRepository.findActiveByTokenValue("valid-token")).thenReturn(Optional.of(rt));
+            when(refreshTokenRepository.findByTokenHash(TokenHasher.sha256("valid-token"))).thenReturn(Optional.of(rt));
             when(userRepository.findById(1)).thenReturn(Optional.of(user));
 
             assertThatThrownBy(() -> tokenService.refreshGrant("valid-token"))
@@ -348,16 +346,71 @@ class TokenServiceTest {
         }
 
         @Test
-        @DisplayName("rotates the refresh token and issues a new access token on success")
-        void success_rotatesTokenAndIssuesNewAccessToken() {
-            User user = user();
+        @DisplayName("a rotated token used again revokes the whole family")
+        void reusedToken_revokesTheFamily() {
             RefreshTokenEntity rt = new RefreshTokenEntity();
-            rt.setTokenValue("valid-token");
+            rt.setTokenHash(TokenHasher.sha256("old-token"));
+            rt.setFamilyId("family-1");
+            rt.setUserId(1);
+            rt.setRevoked(true);
+            rt.setRevokedAt(Instant.now().minusSeconds(3600));
+            when(refreshTokenRepository.findByTokenHash(TokenHasher.sha256("old-token")))
+                    .thenReturn(Optional.of(rt));
+
+            assertThatThrownBy(() -> tokenService.refreshGrant("old-token"))
+                    .isInstanceOf(InvalidRefreshTokenException.class);
+            verify(refreshTokenRepository).revokeFamily(eq("family-1"), any(Instant.class));
+        }
+
+        @Test
+        @DisplayName("a parallel request with a token rotated a moment ago is rejected without revoking the family")
+        void parallelUse_doesNotRevokeTheFamily() {
+            RefreshTokenEntity rt = new RefreshTokenEntity();
+            rt.setTokenHash(TokenHasher.sha256("old-token"));
+            rt.setFamilyId("family-1");
+            rt.setUserId(1);
+            rt.setRevoked(true);
+            rt.setRevokedAt(Instant.now().minusSeconds(2));
+            when(refreshTokenRepository.findByTokenHash(TokenHasher.sha256("old-token")))
+                    .thenReturn(Optional.of(rt));
+
+            assertThatThrownBy(() -> tokenService.refreshGrant("old-token"))
+                    .isInstanceOf(InvalidRefreshTokenException.class);
+            verify(refreshTokenRepository, never()).revokeFamily(any(), any());
+        }
+
+        @Test
+        @DisplayName("the new refresh token stays in the family of the old one")
+        void rotation_keepsTheFamily() {
+            RefreshTokenEntity rt = new RefreshTokenEntity();
+            rt.setTokenHash(TokenHasher.sha256("valid-token"));
+            rt.setFamilyId("family-1");
             rt.setUserId(1);
             rt.setScope("user");
             rt.setExpiresAt(Instant.now().plusSeconds(60));
             stubEncoder();
-            when(refreshTokenRepository.findActiveByTokenValue("valid-token")).thenReturn(Optional.of(rt));
+            when(refreshTokenRepository.findByTokenHash(TokenHasher.sha256("valid-token")))
+                    .thenReturn(Optional.of(rt));
+            when(userRepository.findById(1)).thenReturn(Optional.of(user()));
+
+            tokenService.refreshGrant("valid-token");
+
+            ArgumentCaptor<RefreshTokenEntity> saved = ArgumentCaptor.forClass(RefreshTokenEntity.class);
+            verify(refreshTokenRepository, atLeastOnce()).save(saved.capture());
+            assertThat(saved.getAllValues()).extracting(RefreshTokenEntity::getFamilyId).containsOnly("family-1");
+        }
+
+        @Test
+        @DisplayName("rotates the refresh token and issues a new access token on success")
+        void success_rotatesTokenAndIssuesNewAccessToken() {
+            User user = user();
+            RefreshTokenEntity rt = new RefreshTokenEntity();
+            rt.setTokenHash(TokenHasher.sha256("valid-token"));
+            rt.setUserId(1);
+            rt.setScope("user");
+            rt.setExpiresAt(Instant.now().plusSeconds(60));
+            stubEncoder();
+            when(refreshTokenRepository.findByTokenHash(TokenHasher.sha256("valid-token"))).thenReturn(Optional.of(rt));
             when(userRepository.findById(1)).thenReturn(Optional.of(user));
 
             TokenResponseDto result = tokenService.refreshGrant("valid-token");
@@ -384,7 +437,7 @@ class TokenServiceTest {
             when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
             when(passwordEncoder.matches(PASSWORD, HASH)).thenReturn(true);
 
-            TokenResponseDto result = tokenService.grantToken(GrantRequest.of("password", EMAIL, PASSWORD, null, ""));
+            TokenResponseDto result = tokenService.grantToken(GrantRequest.of("password", EMAIL, PASSWORD, null, ""), IP);
 
             assertThat(result.scope()).isEqualTo("user");
         }
@@ -394,16 +447,16 @@ class TokenServiceTest {
         void refreshGrantRequest_dispatchesToRefreshGrant() {
             User user = user();
             RefreshTokenEntity rt = new RefreshTokenEntity();
-            rt.setTokenValue("valid-token");
+            rt.setTokenHash(TokenHasher.sha256("valid-token"));
             rt.setUserId(1);
             rt.setScope("user");
             rt.setExpiresAt(Instant.now().plusSeconds(60));
             stubEncoder();
-            when(refreshTokenRepository.findActiveByTokenValue("valid-token")).thenReturn(Optional.of(rt));
+            when(refreshTokenRepository.findByTokenHash(TokenHasher.sha256("valid-token"))).thenReturn(Optional.of(rt));
             when(userRepository.findById(1)).thenReturn(Optional.of(user));
 
             TokenResponseDto result =
-                    tokenService.grantToken(GrantRequest.of("refresh_token", null, null, "valid-token", null));
+                    tokenService.grantToken(GrantRequest.of("refresh_token", null, null, "valid-token", null), IP);
 
             assertThat(result.refreshToken()).isNotEqualTo("valid-token");
         }
@@ -411,7 +464,7 @@ class TokenServiceTest {
         @Test
         @DisplayName("is transactional so refresh-token locking also works through controller dispatch")
         void grantToken_isTransactional() throws NoSuchMethodException {
-            Method method = TokenService.class.getMethod("grantToken", GrantRequest.class);
+            Method method = TokenService.class.getMethod("grantToken", GrantRequest.class, String.class);
 
             assertThat(method.isAnnotationPresent(Transactional.class)).isTrue();
         }

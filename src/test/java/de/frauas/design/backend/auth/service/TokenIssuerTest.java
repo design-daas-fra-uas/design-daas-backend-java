@@ -79,11 +79,24 @@ class TokenIssuerTest {
         ArgumentCaptor<RefreshTokenEntity> captor = ArgumentCaptor.forClass(RefreshTokenEntity.class);
         verify(refreshTokenRepository).save(captor.capture());
         RefreshTokenEntity persisted = captor.getValue();
-        assertThat(token).hasSize(64).isEqualTo(persisted.getTokenValue());
+        assertThat(token).hasSize(64);
+        // only the hash is stored
+        assertThat(persisted.getTokenHash()).isEqualTo(TokenHasher.sha256(token)).isNotEqualTo(token);
+        assertThat(persisted.getFamilyId()).isNotBlank();
         assertThat(persisted.getUserId()).isEqualTo(1);
         assertThat(persisted.getScope()).isEqualTo("admin");
         assertThat(persisted.getCreatedAt()).isNotNull();
         assertThat(persisted.getExpiresAt()).isAfter(persisted.getCreatedAt());
+    }
+
+    @Test
+    @DisplayName("a rotated token joins the family of the old one")
+    void createRefreshToken_keepsTheFamily() {
+        tokenIssuer.createRefreshToken(user(), "admin", "family-1");
+
+        ArgumentCaptor<RefreshTokenEntity> captor = ArgumentCaptor.forClass(RefreshTokenEntity.class);
+        verify(refreshTokenRepository).save(captor.capture());
+        assertThat(captor.getValue().getFamilyId()).isEqualTo("family-1");
     }
 
     private User user() {

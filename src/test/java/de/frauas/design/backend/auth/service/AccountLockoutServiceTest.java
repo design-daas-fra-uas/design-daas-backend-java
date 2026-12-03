@@ -1,108 +1,116 @@
 package de.frauas.design.backend.auth.service;
 
 import de.frauas.design.backend.auth.exception.AccountLockedException;
-import de.frauas.design.backend.user.model.User;
-import de.frauas.design.backend.user.repository.UserRepository;
+import de.frauas.design.backend.auth.model.LoginAttemptEntity;
+import de.frauas.design.backend.auth.repository.LoginAttemptRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
+import java.util.Optional;
 
 import static java.time.Clock.systemUTC;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("AccountLockoutService")
 class AccountLockoutServiceTest {
 
+    private static final String EMAIL = "User@Example.com";
+    private static final String IP = "203.0.113.7";
+    private static final String SUBJECT = TokenHasher.sha256("user@example.com");
+
     @Mock
-    UserRepository userRepository;
+    LoginAttemptRepository repository;
+
+    @Mock
+    LoginAttemptStore store;
 
     AccountLockoutService accountLockoutService;
 
     @BeforeEach
     void setUp() {
-        accountLockoutService = new AccountLockoutService(userRepository, systemUTC());
+        accountLockoutService = new AccountLockoutService(repository, store, systemUTC());
     }
 
-    private User user() {
-        User user = new User();
-        user.setId(1);
-        user.setName("Test User");
-        user.setEmail("user@example.com");
-        user.setPassword("hash");
-        user.setEnabled(true);
-        return user;
+    private LoginAttemptEntity lockedUntil(Instant until) {
+        LoginAttemptEntity entity = new LoginAttemptEntity(SUBJECT, IP, Instant.now());
+        ReflectionTestUtils.setField(entity, "lockedUntil", until);
+        return entity;
     }
 
     @Test
-    @DisplayName("assertNotLocked is a no-op for unlocked users")
-    void assertNotLocked_unlockedUser_doesNotThrow() {
-        assertThatCode(() -> accountLockoutService.assertNotLocked(user())).doesNotThrowAnyException();
+    @DisplayName("assertNotLocked is a no-op without a counter")
+    void assertNotLocked_noCounter_doesNotThrow() {
+        when(repository.findBySubjectHashAndClientIp(SUBJECT, IP)).thenReturn(Optional.empty());
+
+        assertThatCode(() -> accountLockoutService.assertNotLocked(EMAIL, IP)).doesNotThrowAnyException();
     }
 
     @Test
-    @DisplayName("assertNotLocked throws when the lock window is still active")
-    void assertNotLocked_lockedUser_throws() {
-        User user = user();
-        user.setLockedUntil(Instant.now().plusSeconds(60));
+    @DisplayName("assertNotLocked throws while the lock of this account and address is active")
+    void assertNotLocked_locked_throws() {
+        when(repository.findBySubjectHashAndClientIp(SUBJECT, IP))
+                .thenReturn(Optional.of(lockedUntil(Instant.now().plusSeconds(60))));
 
-        assertThatThrownBy(() -> accountLockoutService.assertNotLocked(user))
+        assertThatThrownBy(() -> accountLockoutService.assertNotLocked(EMAIL, IP))
                 .isInstanceOf(AccountLockedException.class);
     }
 
     @Test
-    @DisplayName("recordFailedAttempt increments attempts and persists the user")
-    void recordFailedAttempt_incrementsAndSaves() {
-        User user = user();
+    @DisplayName("assertNotLocked lets the account in again once the lock has expired")
+    void assertNotLocked_expiredLock_doesNotThrow() {
+        when(repository.findBySubjectHashAndClientIp(SUBJECT, IP))
+                .thenReturn(Optional.of(lockedUntil(Instant.now().minusSeconds(1))));
 
-        accountLockoutService.recordFailedAttempt(user);
-
-        assertThat(user.getFailedLoginAttempts()).isEqualTo(1);
-        assertThat(user.getLockedUntil()).isNull();
-        verify(userRepository).save(user);
+        assertThatCode(() -> accountLockoutService.assertNotLocked(EMAIL, IP)).doesNotThrowAnyException();
     }
 
     @Test
-    @DisplayName("recordFailedAttempt locks the user on the fifth failure")
-    void recordFailedAttempt_thresholdReached_setsLockedUntil() {
-        User user = user();
-        user.setFailedLoginAttempts(4);
+    @DisplayName("the account is identified by the hash of its lower-case e-mail, never stored in clear")
+    void recordFailedAttempt_usesTheHashOfTheEmail() {
+        accountLockoutService.recordFailedAttempt(EMAIL, IP);
 
-        accountLockoutService.recordFailedAttempt(user);
-
-        assertThat(user.getFailedLoginAttempts()).isEqualTo(5);
-        assertThat(user.getLockedUntil()).isAfter(Instant.now());
-        verify(userRepository).save(user);
+        verify(store)
+                .countFailure(
+                        eq(SUBJECT),
+                        eq(IP),
+                        any(Instant.class),
+                        any(Instant.class),
+                        eq(AccountLockoutService.MAX_FAILED_ATTEMPTS),
+                        any(Instant.class));
     }
 
     @Test
-    @DisplayName("resetOnSuccess clears lockout state and persists it")
-    void resetOnSuccess_dirtyState_resetsAndSaves() {
-        User user = user();
-        user.setFailedLoginAttempts(2);
-        user.setLockedUntil(Instant.now().plusSeconds(60));
+    @DisplayName("two first failures at the same moment: the second call finds the counter and counts")
+    void recordFailedAttempt_raceOnInsert_isRetried() {
+        doThrow(new DataIntegrityViolationException("duplicate"))
+                .doNothing()
+                .when(store)
+                .countFailure(any(), any(), any(), any(), eq(AccountLockoutService.MAX_FAILED_ATTEMPTS), any());
 
-        accountLockoutService.resetOnSuccess(user);
-
-        assertThat(user.getFailedLoginAttempts()).isZero();
-        assertThat(user.getLockedUntil()).isNull();
-        verify(userRepository).save(user);
+        assertThatCode(() -> accountLockoutService.recordFailedAttempt(EMAIL, IP)).doesNotThrowAnyException();
+        verify(store, times(2)).countFailure(any(), any(), any(), any(), eq(5), any());
     }
 
     @Test
-    @DisplayName("resetOnSuccess does nothing when there is no lockout state to clear")
-    void resetOnSuccess_cleanState_isNoOp() {
-        accountLockoutService.resetOnSuccess(user());
+    @DisplayName("resetOnSuccess forgets only the failures of this account and address")
+    void resetOnSuccess_deletesThePair() {
+        accountLockoutService.resetOnSuccess(EMAIL, IP);
 
-        verify(userRepository, never()).save(org.mockito.ArgumentMatchers.any());
+        verify(repository).deleteForPair(SUBJECT, IP);
     }
 }

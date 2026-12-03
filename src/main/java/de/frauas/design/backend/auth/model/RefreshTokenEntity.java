@@ -12,8 +12,8 @@ import java.time.Instant;
 /**
  * Persisted record for every issued opaque refresh token.
  *
- * <p>Supports rotation/revocation: a token is looked up during the refresh grant and then
- * marked revoked once it has been consumed or explicitly logged out.</p>
+ * <p>Supports rotation/revocation: a token is looked up (by its hash) during the refresh grant and
+ * then marked revoked once it has been consumed or explicitly logged out.</p>
  */
 @Entity
 @Table(name = "refresh_tokens")
@@ -23,8 +23,16 @@ public class RefreshTokenEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "token_value", nullable = false, unique = true)
-    private String tokenValue;
+    /** SHA-256 (hex) of the token handed to the client; the token itself is never stored. */
+    @Column(name = "token_hash", nullable = false, unique = true, length = 64)
+    private String tokenHash;
+
+    /**
+     * All tokens that come from one login share a family. A token that is used a second time
+     * after it was rotated means someone copied it, so the whole family is revoked.
+     */
+    @Column(name = "family_id", nullable = false, length = 36)
+    private String familyId;
 
     @Column(name = "user_id", nullable = false)
     private Integer userId;
@@ -67,8 +75,12 @@ public class RefreshTokenEntity {
         return this.id;
     }
 
-    public String getTokenValue() {
-        return this.tokenValue;
+    public String getTokenHash() {
+        return this.tokenHash;
+    }
+
+    public String getFamilyId() {
+        return this.familyId;
     }
 
     public Integer getUserId() {
@@ -99,8 +111,12 @@ public class RefreshTokenEntity {
         this.id = id;
     }
 
-    public void setTokenValue(String tokenValue) {
-        this.tokenValue = tokenValue;
+    public void setTokenHash(String tokenHash) {
+        this.tokenHash = tokenHash;
+    }
+
+    public void setFamilyId(String familyId) {
+        this.familyId = familyId;
     }
 
     public void setUserId(Integer userId) {

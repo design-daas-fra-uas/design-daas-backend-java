@@ -50,14 +50,6 @@ public abstract class BaseUser {
     @Column(name = "registration_used_moment")
     private Instant registrationUsedMoment;
 
-    /** consecutive failed password attempts since last successful login. */
-    @Column(name = "failed_login_attempts", nullable = false)
-    private int failedLoginAttempts = 0;
-
-    /** if non-null and in the future, the account is temporarily locked. */
-    @Column(name = "locked_until")
-    private Instant lockedUntil;
-
     public BaseUser() {
     }
 
@@ -100,14 +92,6 @@ public abstract class BaseUser {
         return this.registrationUsedMoment;
     }
 
-    public int getFailedLoginAttempts() {
-        return this.failedLoginAttempts;
-    }
-
-    public Instant getLockedUntil() {
-        return this.lockedUntil;
-    }
-
     public void setId(Integer id) {
         this.id = id;
     }
@@ -140,16 +124,8 @@ public abstract class BaseUser {
         this.registrationUsedMoment = registrationUsedMoment;
     }
 
-    public void setFailedLoginAttempts(int failedLoginAttempts) {
-        this.failedLoginAttempts = failedLoginAttempts;
-    }
-
-    public void setLockedUntil(Instant lockedUntil) {
-        this.lockedUntil = lockedUntil;
-    }
-
     @Override
     public String toString() {
-        return "BaseUser(id=" + this.getId() + ", name=" + this.getName() + ", email=" + this.getEmail() + ", enabled=" + this.isEnabled() + ", registrationCode=" + this.getRegistrationCode() + ", registrationCodeTimeout=" + this.getRegistrationCodeTimeout() + ", registrationUsedMoment=" + this.getRegistrationUsedMoment() + ", failedLoginAttempts=" + this.getFailedLoginAttempts() + ", lockedUntil=" + this.getLockedUntil() + ")";
+        return "BaseUser(id=" + this.getId() + ", name=" + this.getName() + ", email=" + this.getEmail() + ", enabled=" + this.isEnabled() + ", registrationCode=" + this.getRegistrationCode() + ", registrationCodeTimeout=" + this.getRegistrationCodeTimeout() + ", registrationUsedMoment=" + this.getRegistrationUsedMoment() + ")";
     }
 }

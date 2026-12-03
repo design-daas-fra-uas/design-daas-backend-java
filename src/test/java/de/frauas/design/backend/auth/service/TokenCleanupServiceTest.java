@@ -1,6 +1,7 @@
 package de.frauas.design.backend.auth.service;
 
 import de.frauas.design.backend.auth.repository.AccessTokenRepository;
+import de.frauas.design.backend.auth.repository.LoginAttemptRepository;
 import de.frauas.design.backend.auth.repository.RefreshTokenRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -25,12 +26,19 @@ class TokenCleanupServiceTest {
     @Mock
     AccessTokenRepository accessTokenRepository;
 
+    @Mock
+    LoginAttemptRepository loginAttemptRepository;
+
     TokenCleanupService tokenCleanupService;
 
     @BeforeEach
     void setUp() {
         tokenCleanupService =
-                new TokenCleanupService(refreshTokenRepository, accessTokenRepository, java.time.Clock.systemUTC());
+                new TokenCleanupService(
+                        refreshTokenRepository,
+                        accessTokenRepository,
+                        loginAttemptRepository,
+                        java.time.Clock.systemUTC());
     }
 
     @Test
