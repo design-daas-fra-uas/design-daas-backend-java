@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -84,10 +85,15 @@ public class DesktopService {
         List<DesktopCreateRequest.SubGroupRequest> subGroups =
                 request.groups() != null ? request.groups() : List.of();
         assertSubGroupDescriptionsAvailable(subGroups);
+        List<DesktopGroup> existingGroups = loadExistingGroups(request.existingGroupIds());
 
         Desktop desktop = new Desktop();
         desktop.setDescription(request.description());
         Desktop savedDesktop = desktopRepository.save(desktop);
+        for (DesktopGroup group : existingGroups) {
+            linkDesktopAndGroup(savedDesktop, group);
+            desktopGroupRepository.save(group);
+        }
         for (DesktopCreateRequest.SubGroupRequest sgReq : subGroups) {
             DesktopGroup g = new DesktopGroup();
             g.setDescription(sgReq.description());
@@ -98,7 +104,27 @@ public class DesktopService {
                     g.getDescription(),
                     savedDesktop.getId());
         }
-        log.info("createDesktop — desktop created id={} groups={}", savedDesktop.getId(), subGroups.size());
+        log.info(
+                "createDesktop — desktop created id={} newGroups={} existingGroups={}",
+                savedDesktop.getId(),
+                subGroups.size(),
+                existingGroups.size());
+    }
+
+    /**
+     * Loads the desktop groups a new desktop is to join, before anything is saved.
+     *
+     * @throws DesktopGroupNotFoundException naming the first id that does not exist
+     */
+    private List<DesktopGroup> loadExistingGroups(List<Integer> ids) {
+        if (ids == null) {
+            return List.of();
+        }
+        List<DesktopGroup> groups = new ArrayList<>();
+        for (Integer id : new LinkedHashSet<>(ids)) {
+            groups.add(desktopGroupRepository.findById(id).orElseThrow(() -> new DesktopGroupNotFoundException(id)));
+        }
+        return groups;
     }
 
     /**

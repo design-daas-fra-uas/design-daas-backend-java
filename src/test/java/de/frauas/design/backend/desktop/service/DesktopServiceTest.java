@@ -111,6 +111,35 @@ class DesktopServiceTest {
         }
 
         @Test
+        @DisplayName("createDesktop adds the desktop to existing groups")
+        void createDesktop_withExistingGroup_linksIt() {
+            DesktopGroup existing = new DesktopGroup();
+            existing.setId(7);
+            when(desktopGroupRepository.findById(7)).thenReturn(Optional.of(existing));
+            when(desktopRepository.save(any())).thenAnswer(invocation -> {
+                Desktop desktop = invocation.getArgument(0);
+                desktop.setId(10);
+                return desktop;
+            });
+
+            desktopService.createDesktop(new DesktopCreateRequest("Desktop", List.of(), List.of(7, 7)));
+
+            assertThat(existing.getDesktops()).extracting(Desktop::getId).containsExactly(10);
+            verify(desktopGroupRepository).save(existing);
+        }
+
+        @Test
+        @DisplayName("createDesktop creates nothing when an existing group is unknown")
+        void createDesktop_unknownExistingGroup_throws() {
+            when(desktopGroupRepository.findById(99)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> desktopService.createDesktop(
+                            new DesktopCreateRequest("Desktop", List.of(), List.of(99))))
+                    .isInstanceOf(DesktopGroupNotFoundException.class);
+            verify(desktopRepository, never()).save(any());
+        }
+
+        @Test
         @DisplayName("createDesktop rejects a sub-group description that already exists")
         void createDesktop_duplicateSubGroup_throws() {
             DesktopCreateRequest.SubGroupRequest subGroupRequest = new DesktopCreateRequest.SubGroupRequest("Sub Group");
