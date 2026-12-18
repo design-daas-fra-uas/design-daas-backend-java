@@ -31,7 +31,7 @@
 | JDK | 21 (Temurin recommended) | Build and run |
 | Maven | 3.9 or later | Build; no Maven wrapper is committed |
 | Docker | Any current version | Local PostgreSQL; the PostgreSQL migration test (skipped without Docker) |
-| IDE | Any, with Lombok support | IntelliJ IDEA: enable annotation processing |
+| IDE | Any | |
 
 ## Project layout
 
@@ -114,7 +114,7 @@ is uploaded as the build artifact `jacoco`.
 | Side effects | Send e-mails and other irreversible effects through `AfterCommit.run(…)` |
 | Logging | SLF4J (`@Slf4j`). Mask e-mails with `LogMasking.maskEmail`. Never log passwords or tokens |
 | Schema | New migration `V<next>__<description>.sql`. Never edit an applied migration |
-| Lombok | `@RequiredArgsConstructor` for injection; `@Getter`/`@Setter` on entities; `@Data` only on DTOs |
+| Boilerplate | No Lombok: DTOs are records, injection uses explicit constructors, entities have explicit accessors, loggers are `LoggerFactory.getLogger(...)` |
 
 ## Adding an endpoint
 
@@ -135,7 +135,7 @@ is uploaded as the build artifact `jacoco`.
 
 ### Rules
 
-- **Every type and every public method has Javadoc.** Lombok-generated members and `@Override`
+- **Every type and every public method has Javadoc.** Plain getters/setters and `@Override`
   methods are exempt.
 - **Each module has a `package-info.java`** that describes its purpose and its relationships to
   the other modules.
@@ -151,7 +151,7 @@ is uploaded as the build artifact `jacoco`.
 | Check (2026-11-13) | Result |
 |---|---|
 | Types with Javadoc | 142 / 142 |
-| Public methods with Javadoc (excluding `@Override` and Lombok) | 137 / 137 |
+| Public methods with Javadoc (excluding `@Override`) | 137 / 137 |
 | Modules with `package-info.java` | 7 / 7 |
 
 ### Diagrams

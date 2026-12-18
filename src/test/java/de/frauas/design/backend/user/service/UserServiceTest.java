@@ -113,10 +113,7 @@ class UserServiceTest {
         @Test
         @DisplayName("creates user with valid data")
         void createUser_validData_savesAndReturnsDto() {
-            CreateUserRequest req = new CreateUserRequest();
-            req.setName("Alice");
-            req.setEmail("alice@example.com");
-            req.setPassword("Password1");
+            CreateUserRequest req = new CreateUserRequest("Alice", "alice@example.com", "Password1", null);
 
             when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.empty());
             when(passwordEncoder.encode("Password1")).thenReturn("hashed");
@@ -128,19 +125,16 @@ class UserServiceTest {
 
             UserDto dto = userService.createUser(req);
 
-            assertThat(dto.getEmail()).isEqualTo("alice@example.com");
-            assertThat(dto.getName()).isEqualTo("Alice");
-            assertThat(dto.isEnabled()).isFalse();
+            assertThat(dto.email()).isEqualTo("alice@example.com");
+            assertThat(dto.name()).isEqualTo("Alice");
+            assertThat(dto.enabled()).isFalse();
             verify(userRepository).save(any(User.class));
         }
 
         @Test
         @DisplayName("throws when email already in use")
         void createUser_duplicateEmail_throwsIllegalArgument() {
-            CreateUserRequest req = new CreateUserRequest();
-            req.setName("Alice");
-            req.setEmail("alice@example.com");
-            req.setPassword("Password1");
+            CreateUserRequest req = new CreateUserRequest("Alice", "alice@example.com", "Password1", null);
 
             when(userRepository.findByEmail("alice@example.com"))
                     .thenReturn(Optional.of(makeUser(1, "alice@example.com", true)));
@@ -153,10 +147,7 @@ class UserServiceTest {
         @Test
         @DisplayName("throws when password is too short")
         void createUser_weakPassword_throwsIllegalArgument() {
-            CreateUserRequest req = new CreateUserRequest();
-            req.setName("Alice");
-            req.setEmail("alice@example.com");
-            req.setPassword("weak");
+            CreateUserRequest req = new CreateUserRequest("Alice", "alice@example.com", "weak", null);
 
             assertThatThrownBy(() -> userService.createUser(req))
                     .isInstanceOf(IllegalArgumentException.class)
@@ -166,10 +157,7 @@ class UserServiceTest {
         @Test
         @DisplayName("throws when password has no uppercase")
         void createUser_noUppercase_throwsIllegalArgument() {
-            CreateUserRequest req = new CreateUserRequest();
-            req.setName("Alice");
-            req.setEmail("alice@example.com");
-            req.setPassword("password1");
+            CreateUserRequest req = new CreateUserRequest("Alice", "alice@example.com", "password1", null);
 
             assertThatThrownBy(() -> userService.createUser(req)).isInstanceOf(IllegalArgumentException.class);
         }
@@ -177,10 +165,7 @@ class UserServiceTest {
         @Test
         @DisplayName("throws when password has no digit")
         void createUser_noDigit_throwsIllegalArgument() {
-            CreateUserRequest req = new CreateUserRequest();
-            req.setName("Alice");
-            req.setEmail("alice@example.com");
-            req.setPassword("PasswordOnly");
+            CreateUserRequest req = new CreateUserRequest("Alice", "alice@example.com", "PasswordOnly", null);
 
             assertThatThrownBy(() -> userService.createUser(req)).isInstanceOf(IllegalArgumentException.class);
         }
@@ -188,11 +173,7 @@ class UserServiceTest {
         @Test
         @DisplayName("assigns groups when group IDs are provided")
         void createUser_withGroups_assignsGroups() {
-            CreateUserRequest req = new CreateUserRequest();
-            req.setName("Alice");
-            req.setEmail("alice@example.com");
-            req.setPassword("Password1");
-            req.setGroups(List.of(10, 20));
+            CreateUserRequest req = new CreateUserRequest("Alice", "alice@example.com", "Password1", List.of(10, 20));
 
             UserGroup g1 = new UserGroup();
             g1.setId(10);
@@ -213,17 +194,13 @@ class UserServiceTest {
 
             UserDto dto = userService.createUser(req);
 
-            assertThat(dto.getGroups()).containsExactlyInAnyOrder(10, 20);
+            assertThat(dto.groups()).containsExactlyInAnyOrder(10, 20);
         }
 
         @Test
         @DisplayName("rejects unknown group IDs instead of silently dropping them")
         void createUser_unknownGroups_throws() {
-            CreateUserRequest req = new CreateUserRequest();
-            req.setName("Alice");
-            req.setEmail("alice@example.com");
-            req.setPassword("Password1");
-            req.setGroups(List.of(10, 20));
+            CreateUserRequest req = new CreateUserRequest("Alice", "alice@example.com", "Password1", List.of(10, 20));
 
             UserGroup g1 = new UserGroup();
             g1.setId(10);
@@ -373,7 +350,7 @@ class UserServiceTest {
             List<UserDto> result = userService.getAllUsers();
 
             assertThat(result).hasSize(3);
-            assertThat(result.getFirst().getEmail()).isEqualTo("u1@e.com");
+            assertThat(result.getFirst().email()).isEqualTo("u1@e.com");
         }
 
         @Test
@@ -402,12 +379,11 @@ class UserServiceTest {
             when(userRepository.findUserById(1)).thenReturn(Optional.of(u));
             when(userRepository.save(any())).thenReturn(u);
 
-            PatchUserRequest req = new PatchUserRequest();
-            req.setName("New Name");
+            PatchUserRequest req = new PatchUserRequest("New Name", null, null, null);
 
             UserDto dto = userService.updateUser(1, req);
 
-            assertThat(dto.getName()).isEqualTo("New Name");
+            assertThat(dto.name()).isEqualTo("New Name");
         }
 
         @Test
@@ -418,8 +394,7 @@ class UserServiceTest {
             when(passwordEncoder.encode("NewPass1")).thenReturn("hashed2");
             when(userRepository.save(any())).thenReturn(u);
 
-            PatchUserRequest req = new PatchUserRequest();
-            req.setPassword("NewPass1");
+            PatchUserRequest req = new PatchUserRequest(null, null, "NewPass1", null);
 
             userService.updateUser(1, req);
 
@@ -432,8 +407,7 @@ class UserServiceTest {
             User u = makeUser(1, "u@e.com", true);
             when(userRepository.findUserById(1)).thenReturn(Optional.of(u));
 
-            PatchUserRequest req = new PatchUserRequest();
-            req.setPassword("weak");
+            PatchUserRequest req = new PatchUserRequest(null, null, "weak", null);
 
             assertThatThrownBy(() -> userService.updateUser(1, req)).isInstanceOf(IllegalArgumentException.class);
         }
@@ -443,8 +417,7 @@ class UserServiceTest {
         void updateUser_notFound_throws() {
             when(userRepository.findUserById(99)).thenReturn(Optional.empty());
 
-            PatchUserRequest req = new PatchUserRequest();
-            req.setName("X");
+            PatchUserRequest req = new PatchUserRequest("X", null, null, null);
 
             assertThatThrownBy(() -> userService.updateUser(99, req)).isInstanceOf(NoSuchElementException.class);
         }
@@ -457,8 +430,7 @@ class UserServiceTest {
             when(userRepository.findUserById(1)).thenReturn(Optional.of(u));
             when(userRepository.findByEmail("taken@e.com")).thenReturn(Optional.of(other));
 
-            PatchUserRequest req = new PatchUserRequest();
-            req.setEmail("taken@e.com");
+            PatchUserRequest req = new PatchUserRequest(null, "taken@e.com", null, null);
 
             assertThatThrownBy(() -> userService.updateUser(1, req)).isInstanceOf(IllegalArgumentException.class);
             verify(userRepository, never()).save(any());
@@ -471,12 +443,11 @@ class UserServiceTest {
             when(userRepository.findUserById(1)).thenReturn(Optional.of(u));
             when(userRepository.save(any())).thenReturn(u);
 
-            PatchUserRequest req = new PatchUserRequest();
-            req.setEmail("u@e.com");
+            PatchUserRequest req = new PatchUserRequest(null, "u@e.com", null, null);
 
             UserDto dto = userService.updateUser(1, req);
 
-            assertThat(dto.getEmail()).isEqualTo("u@e.com");
+            assertThat(dto.email()).isEqualTo("u@e.com");
             verify(userRepository, never()).findByEmail(anyString());
         }
 
@@ -488,12 +459,11 @@ class UserServiceTest {
             when(userRepository.findByEmail("new@e.com")).thenReturn(Optional.empty());
             when(userRepository.save(any())).thenReturn(u);
 
-            PatchUserRequest req = new PatchUserRequest();
-            req.setEmail("new@e.com");
+            PatchUserRequest req = new PatchUserRequest(null, "new@e.com", null, null);
 
             UserDto dto = userService.updateUser(1, req);
 
-            assertThat(dto.getEmail()).isEqualTo("new@e.com");
+            assertThat(dto.email()).isEqualTo("new@e.com");
         }
 
         @Test
@@ -511,12 +481,11 @@ class UserServiceTest {
                     .thenReturn(List.of(g1, g2));
             when(userRepository.save(any())).thenReturn(u);
 
-            PatchUserRequest req = new PatchUserRequest();
-            req.setGroups(List.of(10, 20));
+            PatchUserRequest req = new PatchUserRequest(null, null, null, List.of(10, 20));
 
             UserDto dto = userService.updateUser(1, req);
 
-            assertThat(dto.getGroups()).containsExactlyInAnyOrder(10, 20);
+            assertThat(dto.groups()).containsExactlyInAnyOrder(10, 20);
         }
 
         @Test
@@ -530,8 +499,7 @@ class UserServiceTest {
             when(userGroupRepository.findAllById(new LinkedHashSet<>(List.of(10, 20))))
                     .thenReturn(List.of(g1));
 
-            PatchUserRequest req = new PatchUserRequest();
-            req.setGroups(List.of(10, 20));
+            PatchUserRequest req = new PatchUserRequest(null, null, null, List.of(10, 20));
 
             assertThatThrownBy(() -> userService.updateUser(1, req))
                     .isInstanceOf(IllegalArgumentException.class)
@@ -604,7 +572,7 @@ class UserServiceTest {
         void getUserById_existing_returnsDto() {
             when(userRepository.findUserById(1)).thenReturn(Optional.of(makeUser(1, "u@e.com", true)));
 
-            assertThat(userService.getUserById(1).getEmail()).isEqualTo("u@e.com");
+            assertThat(userService.getUserById(1).email()).isEqualTo("u@e.com");
         }
 
         @Test
@@ -657,10 +625,7 @@ class UserServiceTest {
 
         /** Tries to create a user with the given password using lenient mocks (success path). */
         private void tryCreate(String password) {
-            CreateUserRequest req = new CreateUserRequest();
-            req.setName("X");
-            req.setEmail("x@x.com");
-            req.setPassword(password);
+            CreateUserRequest req = new CreateUserRequest("X", "x@x.com", password, null);
             lenient().when(userRepository.findByEmail(any())).thenReturn(Optional.empty());
             lenient().when(passwordEncoder.encode(any())).thenReturn("h");
             lenient().when(userRepository.save(any())).thenAnswer(inv -> {
@@ -680,10 +645,7 @@ class UserServiceTest {
         @Test
         @DisplayName("rejects null password")
         void password_null_rejected() {
-            CreateUserRequest req = new CreateUserRequest();
-            req.setName("X");
-            req.setEmail("x@x.com");
-            req.setPassword(null);
+            CreateUserRequest req = new CreateUserRequest("X", "x@x.com", null, null);
 
             assertThatThrownBy(() -> userService.createUser(req)).isInstanceOf(IllegalArgumentException.class);
         }
@@ -692,10 +654,7 @@ class UserServiceTest {
         @DisplayName("rejects 7-char password")
         void password_7chars_rejected() {
             // Call service directly — password check happens before any repository call
-            CreateUserRequest req = new CreateUserRequest();
-            req.setName("X");
-            req.setEmail("x@x.com");
-            req.setPassword("Abc1def"); // exactly 7 chars, valid pattern but too short
+            CreateUserRequest req = new CreateUserRequest("X", "x@x.com", "Abc1def", null); // exactly 7 chars, valid pattern but too short
 
             assertThatThrownBy(() -> userService.createUser(req)).isInstanceOf(IllegalArgumentException.class);
         }

@@ -5,8 +5,8 @@ import de.frauas.design.backend.shared.util.PasswordPolicy;
 import de.frauas.design.backend.user.exception.EmailAlreadyInUseException;
 import de.frauas.design.backend.user.exception.WeakPasswordException;
 import de.frauas.design.backend.user.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,12 +14,15 @@ import org.springframework.stereotype.Component;
  *
  * <p>Currently validates password strength and email uniqueness.</p>
  */
-@Slf4j
 @Component
-@RequiredArgsConstructor
 public class AccountValidator {
+    private static final Logger log = LoggerFactory.getLogger(AccountValidator.class);
 
     private final UserRepository userRepository;
+
+    public AccountValidator(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     /**
      * Validates the password against the configured password policy.

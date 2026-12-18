@@ -7,8 +7,8 @@ import de.frauas.design.backend.user.dto.AdminDto;
 import de.frauas.design.backend.user.dto.CreateAdminRequest;
 import de.frauas.design.backend.user.service.AdminService;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -27,14 +27,18 @@ import java.util.List;
  * REST endpoints for admin CRUD. All endpoints require the {@code SCOPE_admin}
  * authority (enforced class-wide).
  */
-@Slf4j
 @RestController
-@RequiredArgsConstructor
 @PreAuthorize(Authorities.IS_ADMIN)
 public class AdminController {
+    private static final Logger log = LoggerFactory.getLogger(AdminController.class);
 
     private final AdminService adminService;
     private final JwtUserResolver jwtUserResolver;
+
+    public AdminController(AdminService adminService, JwtUserResolver jwtUserResolver) {
+        this.adminService = adminService;
+        this.jwtUserResolver = jwtUserResolver;
+    }
 
     /**
      * Lists all admin accounts.
@@ -69,9 +73,9 @@ public class AdminController {
      */
     @PostMapping("/admin")
     public ResponseEntity<Void> createAdmin(@Valid @RequestBody CreateAdminRequest request) {
-        log.info("POST /admin — creating admin email={}", LogMasking.maskEmail(request.getEmail()));
+        log.info("POST /admin — creating admin email={}", LogMasking.maskEmail(request.email()));
         AdminDto result = adminService.createAdmin(request);
-        log.info("POST /admin — admin created id={} email={}", result.getId(), LogMasking.maskEmail(result.getEmail()));
+        log.info("POST /admin — admin created id={} email={}", result.id(), LogMasking.maskEmail(result.email()));
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 

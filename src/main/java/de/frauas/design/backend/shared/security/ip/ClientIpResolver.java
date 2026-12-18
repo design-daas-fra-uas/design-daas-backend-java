@@ -2,7 +2,6 @@ package de.frauas.design.backend.shared.security.ip;
 
 import de.frauas.design.backend.config.properties.RateLimitingProperties;
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.net.InetAddress;
@@ -19,12 +18,15 @@ import java.net.InetAddress;
  * and bypass the rate limit.</p>
  */
 @Component
-@RequiredArgsConstructor
 public class ClientIpResolver {
 
     private static final String FORWARDED_FOR_HEADER = "X-Forwarded-For";
 
     private final RateLimitingProperties properties;
+
+    public ClientIpResolver(RateLimitingProperties properties) {
+        this.properties = properties;
+    }
 
     /**
      * Resolves the originating client IP address.

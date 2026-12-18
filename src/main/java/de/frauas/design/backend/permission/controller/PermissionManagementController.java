@@ -12,8 +12,8 @@ import de.frauas.design.backend.permission.dto.PermissionRuleKind;
 import de.frauas.design.backend.permission.service.PermissionManagementService;
 import de.frauas.design.backend.shared.security.Authorities;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,13 +33,16 @@ import java.util.List;
  * evaluates: endpoints (synced from design-daas), endpoint groups and allow/deny rules. All endpoints require the
  * {@code SCOPE_admin} authority (enforced class-wide).
  */
-@Slf4j
 @RestController
-@RequiredArgsConstructor
 @PreAuthorize(Authorities.IS_ADMIN)
 public class PermissionManagementController {
+    private static final Logger log = LoggerFactory.getLogger(PermissionManagementController.class);
 
     private final PermissionManagementService permissionManagementService;
+
+    public PermissionManagementController(PermissionManagementService permissionManagementService) {
+        this.permissionManagementService = permissionManagementService;
+    }
 
     /**
      * Lists all endpoints.
@@ -68,7 +71,7 @@ public class PermissionManagementController {
     @PutMapping("/endpoints/sync")
     public ResponseEntity<EndpointSyncResultDto> syncEndpoints(@Valid @RequestBody EndpointSyncRequest request) {
 
-        log.info("PUT /endpoints/sync — syncing {} endpoints", request.getEndpoints().size());
+        log.info("PUT /endpoints/sync — syncing {} endpoints", request.endpoints().size());
 
         EndpointSyncResultDto result = permissionManagementService.syncEndpoints(request);
 
@@ -102,7 +105,7 @@ public class PermissionManagementController {
     @PostMapping("/endpoint_group")
     public ResponseEntity<Void> createEndpointGroup(@Valid @RequestBody EndpointGroupCreateRequest request) {
 
-        log.info("POST /endpoint_group — creating endpoint group name={}", request.getName());
+        log.info("POST /endpoint_group — creating endpoint group name={}", request.name());
 
         permissionManagementService.createEndpointGroup(request);
 
@@ -179,10 +182,10 @@ public class PermissionManagementController {
 
         log.info(
                 "POST /permission_rule — creating rule kind={} subjectId={} targetId={} allow={}",
-                request.getKind(),
-                request.getSubjectId(),
-                request.getTargetId(),
-                request.getAllow());
+                request.kind(),
+                request.subjectId(),
+                request.targetId(),
+                request.allow());
 
         permissionManagementService.createRule(request);
 

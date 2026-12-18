@@ -61,10 +61,7 @@ class UserGroupServiceTest {
         @Test
         @DisplayName("saves and returns DTO")
         void createUserGroup_valid_savesAndReturnsDto() {
-            UserGroupDto req = UserGroupDto.builder()
-                    .name("Devs")
-                    .description("Developers")
-                    .build();
+            UserGroupDto req = new UserGroupDto(null, "Devs", "Developers", null);
             when(userGroupRepository.save(any())).thenAnswer(inv -> {
                 UserGroup g = inv.getArgument(0);
                 g.setId(1);
@@ -73,13 +70,13 @@ class UserGroupServiceTest {
 
             UserGroupDto dto = userGroupService.createUserGroup(req);
 
-            assertThat(dto.getName()).isEqualTo("Devs");
+            assertThat(dto.name()).isEqualTo("Devs");
         }
 
         @Test
         @DisplayName("throws when both name and description are blank")
         void createUserGroup_blankNameAndDescription_throws() {
-            UserGroupDto req = UserGroupDto.builder().name("  ").description("").build();
+            UserGroupDto req = new UserGroupDto(null, "  ", "", null);
 
             assertThatThrownBy(() -> userGroupService.createUserGroup(req))
                     .isInstanceOf(IllegalArgumentException.class);
@@ -89,10 +86,7 @@ class UserGroupServiceTest {
         @Test
         @DisplayName("falls back to description when name is blank")
         void createUserGroup_blankName_fallsBackToDescription() {
-            UserGroupDto req = UserGroupDto.builder()
-                    .name(" ")
-                    .description("Fallback Desc")
-                    .build();
+            UserGroupDto req = new UserGroupDto(null, " ", "Fallback Desc", null);
             when(userGroupRepository.save(any())).thenAnswer(inv -> {
                 UserGroup g = inv.getArgument(0);
                 g.setId(2);
@@ -101,8 +95,8 @@ class UserGroupServiceTest {
 
             UserGroupDto dto = userGroupService.createUserGroup(req);
 
-            assertThat(dto.getName()).isEqualTo("Fallback Desc");
-            assertThat(dto.getDescription()).isEqualTo("Fallback Desc");
+            assertThat(dto.name()).isEqualTo("Fallback Desc");
+            assertThat(dto.description()).isEqualTo("Fallback Desc");
         }
     }
 
@@ -121,11 +115,11 @@ class UserGroupServiceTest {
             when(userGroupRepository.findById(1)).thenReturn(Optional.of(g));
             when(userGroupRepository.save(any())).thenReturn(g);
 
-            UserGroupDto req = UserGroupDto.builder().name("New").build();
+            UserGroupDto req = new UserGroupDto(null, "New", null, null);
             UserGroupDto dto = userGroupService.updateUserGroup(1, req);
 
-            assertThat(dto.getName()).isEqualTo("New");
-            assertThat(dto.getDescription()).isEqualTo("Old desc"); // unchanged
+            assertThat(dto.name()).isEqualTo("New");
+            assertThat(dto.description()).isEqualTo("Old desc"); // unchanged
         }
 
         @Test
@@ -138,7 +132,7 @@ class UserGroupServiceTest {
 
             when(userGroupRepository.findById(1)).thenReturn(Optional.of(g));
 
-            UserGroupDto req = UserGroupDto.builder().name(" ").build();
+            UserGroupDto req = new UserGroupDto(null, " ", null, null);
 
             assertThatThrownBy(() -> userGroupService.updateUserGroup(1, req))
                     .isInstanceOf(IllegalArgumentException.class);
@@ -150,7 +144,7 @@ class UserGroupServiceTest {
         void updateUserGroup_notFound_throws() {
             when(userGroupRepository.findById(99)).thenReturn(Optional.empty());
 
-            UserGroupDto req = UserGroupDto.builder().name("New").build();
+            UserGroupDto req = new UserGroupDto(null, "New", null, null);
 
             assertThatThrownBy(() -> userGroupService.updateUserGroup(99, req))
                     .isInstanceOf(UserGroupNotFoundException.class);
@@ -179,7 +173,7 @@ class UserGroupServiceTest {
             when(userRepository.findAllById(new HashSet<>(List.of(1, 3)))).thenReturn(List.of(staying, joining));
             when(userGroupRepository.save(any())).thenReturn(group);
 
-            UserGroupDto req = UserGroupDto.builder().userIds(List.of(1, 3)).build();
+            UserGroupDto req = new UserGroupDto(null, null, null, List.of(1, 3));
             userGroupService.updateUserGroup(1, req);
 
             assertThat(leaving.getGroups()).doesNotContain(group);
@@ -204,7 +198,7 @@ class UserGroupServiceTest {
             when(userRepository.findAllById(new LinkedHashSet<>(List.of(1, 99))))
                     .thenReturn(List.of(staying));
 
-            UserGroupDto req = UserGroupDto.builder().userIds(List.of(1, 99)).build();
+            UserGroupDto req = new UserGroupDto(null, null, null, List.of(1, 99));
 
             assertThatThrownBy(() -> userGroupService.updateUserGroup(1, req))
                     .isInstanceOf(IllegalArgumentException.class)
@@ -224,7 +218,7 @@ class UserGroupServiceTest {
             when(userGroupRepository.findById(1)).thenReturn(Optional.of(group));
             when(userGroupRepository.save(any())).thenReturn(group);
 
-            UserGroupDto req = UserGroupDto.builder().description("New desc").build();
+            UserGroupDto req = new UserGroupDto(null, null, "New desc", null);
             userGroupService.updateUserGroup(1, req);
 
             verify(userRepository, never()).findAllById(any());
@@ -250,7 +244,7 @@ class UserGroupServiceTest {
             List<UserGroupDto> groups = userGroupService.getAllUserGroups();
 
             assertThat(groups).hasSize(2);
-            assertThat(groups).extracting(UserGroupDto::getName).containsExactlyInAnyOrder("G1", "G2");
+            assertThat(groups).extracting(UserGroupDto::name).containsExactlyInAnyOrder("G1", "G2");
         }
 
         @Test

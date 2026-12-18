@@ -11,8 +11,8 @@ import de.frauas.design.backend.user.dto.ValidateEmailRequest;
 import de.frauas.design.backend.user.service.UserService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -34,13 +34,17 @@ import java.util.List;
  * REST endpoints for self-service user registration/verification, admin-managed
  * user CRUD, and application-access requests initiated by authenticated users.
  */
-@Slf4j
 @RestController
-@RequiredArgsConstructor
 public class UserController {
+    private static final Logger log = LoggerFactory.getLogger(UserController.class);
 
     private final UserService userService;
     private final JwtUserResolver jwtUserResolver;
+
+    public UserController(UserService userService, JwtUserResolver jwtUserResolver) {
+        this.userService = userService;
+        this.jwtUserResolver = jwtUserResolver;
+    }
 
     /**
      * Registers a new (unverified) user. The account remains disabled until
@@ -57,15 +61,15 @@ public class UserController {
     @PostMapping("/user")
     public ResponseEntity<Void> createUser(
             @Valid @RequestBody CreateUserRequest request, Authentication authentication) {
-        log.info("POST /user — registering new user email={}", LogMasking.maskEmail(request.getEmail()));
-        if (request.getGroups() != null && !request.getGroups().isEmpty() && !isAdmin(authentication)) {
+        log.info("POST /user — registering new user email={}", LogMasking.maskEmail(request.email()));
+        if (request.groups() != null && !request.groups().isEmpty() && !isAdmin(authentication)) {
             log.warn(
                     "POST /user — rejected group assignment by non-admin caller email={}",
-                    LogMasking.maskEmail(request.getEmail()));
+                    LogMasking.maskEmail(request.email()));
             throw new AccessDeniedException("Only admins may assign user groups");
         }
         UserDto result = userService.createUser(request);
-        log.info("POST /user — user created id={} email={}", result.getId(), LogMasking.maskEmail(result.getEmail()));
+        log.info("POST /user — user created id={} email={}", result.id(), LogMasking.maskEmail(result.email()));
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
@@ -78,16 +82,16 @@ public class UserController {
      */
     @PostMapping("/user/validate_email")
     public ResponseEntity<Void> validateEmail(@Valid @RequestBody ValidateEmailRequest request) {
-        log.info("POST /user/validate_email — email={}", LogMasking.maskEmail(request.getEmail()));
-        boolean ok = userService.validateEmail(request.getEmail(), request.getRegistrationCode());
+        log.info("POST /user/validate_email — email={}", LogMasking.maskEmail(request.email()));
+        boolean ok = userService.validateEmail(request.email(), request.registrationCode());
         if (ok) {
             log.info(
                     "POST /user/validate_email — email verified successfully email={}",
-                    LogMasking.maskEmail(request.getEmail()));
+                    LogMasking.maskEmail(request.email()));
         } else {
             log.warn(
                     "POST /user/validate_email — verification failed email={}",
-                    LogMasking.maskEmail(request.getEmail()));
+                    LogMasking.maskEmail(request.email()));
         }
         return ok ? ResponseEntity.ok().build() : ResponseEntity.badRequest().build();
     }
@@ -103,8 +107,8 @@ public class UserController {
      */
     @PostMapping("/user/resend_code")
     public ResponseEntity<Void> resendCode(@Valid @RequestBody ResendCodeRequest request) {
-        log.info("POST /user/resend_code — email={}", LogMasking.maskEmail(request.getEmail()));
-        userService.resendRegistrationCode(request.getEmail());
+        log.info("POST /user/resend_code — email={}", LogMasking.maskEmail(request.email()));
+        userService.resendRegistrationCode(request.email());
         return ResponseEntity.accepted().build();
     }
 

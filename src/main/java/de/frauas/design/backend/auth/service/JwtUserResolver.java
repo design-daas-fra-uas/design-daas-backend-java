@@ -1,7 +1,7 @@
 package de.frauas.design.backend.auth.service;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
@@ -18,11 +18,14 @@ import org.springframework.stereotype.Component;
  * {@code sub} claim; it does not duplicate any of that validation.</p>
  */
 @Component
-@RequiredArgsConstructor
-@Slf4j
 public class JwtUserResolver {
+    private static final Logger log = LoggerFactory.getLogger(JwtUserResolver.class);
 
     private final JwtDecoder jwtDecoder;
+
+    public JwtUserResolver(JwtDecoder jwtDecoder) {
+        this.jwtDecoder = jwtDecoder;
+    }
 
     /**
      * Decodes and validates a raw JWT string (expiry, issuer, revocation) and returns

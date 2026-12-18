@@ -35,7 +35,7 @@ class DesktopGroupControllerTest {
     @DisplayName("getAllDesktopGroups returns 200 with the service response")
     void getAllDesktopGroups_returnsOk() {
         DesktopGroupDto group =
-                DesktopGroupDto.builder().id(1).description("DG1").build();
+                new DesktopGroupDto(1, "DG1", null);
         when(desktopService.getAllDesktopGroups()).thenReturn(List.of(group));
 
         var response = desktopGroupController.getAllDesktopGroups();
@@ -47,8 +47,7 @@ class DesktopGroupControllerTest {
     @Test
     @DisplayName("createDesktopGroup returns 201 with no body")
     void createDesktopGroup_returnsCreated() {
-        DesktopGroupCreateRequest request = new DesktopGroupCreateRequest();
-        request.setDescription("Group 1");
+        DesktopGroupCreateRequest request = new DesktopGroupCreateRequest("Group 1");
 
         var response = desktopGroupController.createDesktopGroup(request);
 
@@ -60,8 +59,7 @@ class DesktopGroupControllerTest {
     @Test
     @DisplayName("createDesktopGroup propagates conflicts from the service")
     void createDesktopGroup_duplicate_propagatesException() {
-        DesktopGroupCreateRequest request = new DesktopGroupCreateRequest();
-        request.setDescription("Group 1");
+        DesktopGroupCreateRequest request = new DesktopGroupCreateRequest("Group 1");
         doThrow(new DesktopGroupAlreadyExistsException("Group 1"))
                 .when(desktopService)
                 .createDesktopGroup(request);

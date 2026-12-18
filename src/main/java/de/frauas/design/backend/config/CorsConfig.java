@@ -2,7 +2,6 @@ package de.frauas.design.backend.config;
 
 import de.frauas.design.backend.config.properties.CorsProperties;
 import de.frauas.design.backend.shared.logging.RequestIdFilter;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
@@ -19,12 +18,15 @@ import java.util.List;
  * access to the API.</p>
  */
 @Configuration
-@RequiredArgsConstructor
 public class CorsConfig {
 
     private static final List<String> ALLOWED_METHODS = List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
 
     private final CorsProperties corsProperties;
+
+    public CorsConfig(CorsProperties corsProperties) {
+        this.corsProperties = corsProperties;
+    }
 
     /**
      * Creates the CORS configuration used by Spring Security.

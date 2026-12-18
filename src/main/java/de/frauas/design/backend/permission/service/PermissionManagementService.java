@@ -33,8 +33,8 @@ import de.frauas.design.backend.user.model.Admin;
 import de.frauas.design.backend.user.model.BaseUser;
 import de.frauas.design.backend.user.repository.UserGroupRepository;
 import de.frauas.design.backend.user.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,10 +57,9 @@ import java.util.stream.Collectors;
  * that point to it, so the result is the same on PostgreSQL (which would cascade anyway) and on
  * the H2 test database (which has no cascading foreign keys).</p>
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class PermissionManagementService {
+    private static final Logger log = LoggerFactory.getLogger(PermissionManagementService.class);
 
     private final EndpointRepository endpointRepository;
     private final EndpointGroupRepository endpointGroupRepository;
@@ -73,6 +72,25 @@ public class PermissionManagementService {
 
     // Size of endpoints.description
     private static final int DESCRIPTION_MAX = 255;
+
+    public PermissionManagementService(
+            EndpointRepository endpointRepository,
+            EndpointGroupRepository endpointGroupRepository,
+            EndpointUserAccessRepository endpointUserAccessRepo,
+            EndpointUserGroupAccessRepository endpointUserGroupAccessRepo,
+            EndpointGroupUserAccessRepository endpointGroupUserAccessRepo,
+            EndpointGroupUserGroupAccessRepository endpointGroupUserGroupAccessRepo,
+            UserRepository userRepository,
+            UserGroupRepository userGroupRepository) {
+        this.endpointRepository = endpointRepository;
+        this.endpointGroupRepository = endpointGroupRepository;
+        this.endpointUserAccessRepo = endpointUserAccessRepo;
+        this.endpointUserGroupAccessRepo = endpointUserGroupAccessRepo;
+        this.endpointGroupUserAccessRepo = endpointGroupUserAccessRepo;
+        this.endpointGroupUserGroupAccessRepo = endpointGroupUserGroupAccessRepo;
+        this.userRepository = userRepository;
+        this.userGroupRepository = userGroupRepository;
+    }
 
     // -------------------------------------------------------------------------
     // Endpoints
@@ -99,21 +117,21 @@ public class PermissionManagementService {
      */
     @Transactional
     public EndpointSyncResultDto syncEndpoints(EndpointSyncRequest request) {
-        log.debug("syncEndpoints — {} names", request.getEndpoints().size());
+        log.debug("syncEndpoints — {} names", request.endpoints().size());
         Map<String, Endpoint> known = endpointRepository.findAll().stream()
                 .collect(Collectors.toMap(Endpoint::getFunctionName, e -> e));
         Set<String> listed = new HashSet<>();
         int added = 0;
         int updated = 0;
-        for (EndpointSyncRequest.Item item : request.getEndpoints()) {
-            if (!listed.add(item.getFunctionName())) {
+        for (EndpointSyncRequest.Item item : request.endpoints()) {
+            if (!listed.add(item.functionName())) {
                 continue;
             }
-            String description = cutDescription(item.getDescription());
-            Endpoint endpoint = known.get(item.getFunctionName());
+            String description = cutDescription(item.description());
+            Endpoint endpoint = known.get(item.functionName());
             if (endpoint == null) {
                 endpoint = new Endpoint();
-                endpoint.setFunctionName(item.getFunctionName());
+                endpoint.setFunctionName(item.functionName());
                 endpoint.setDescription(description);
                 endpointRepository.save(endpoint);
                 added++;
@@ -131,7 +149,7 @@ public class PermissionManagementService {
             }
         }
         log.info("syncEndpoints — added={} updated={} deleted={}", added, updated, deleted);
-        return EndpointSyncResultDto.builder().added(added).updated(updated).deleted(deleted).build();
+        return new EndpointSyncResultDto(added, updated, deleted);
     }
 
     private static String cutDescription(String description) {
@@ -181,16 +199,16 @@ public class PermissionManagementService {
      */
     @Transactional
     public void createEndpointGroup(EndpointGroupCreateRequest request) {
-        log.debug("createEndpointGroup — name={}", request.getName());
-        if (endpointGroupRepository.existsByName(request.getName())) {
-            log.warn("createEndpointGroup — name={} already exists", request.getName());
-            throw new EndpointGroupAlreadyExistsException(request.getName());
+        log.debug("createEndpointGroup — name={}", request.name());
+        if (endpointGroupRepository.existsByName(request.name())) {
+            log.warn("createEndpointGroup — name={} already exists", request.name());
+            throw new EndpointGroupAlreadyExistsException(request.name());
         }
         EndpointGroup group = new EndpointGroup();
-        group.setName(request.getName());
-        group.setDescription(request.getDescription());
-        if (request.getEndpointIds() != null) {
-            group.setEndpoints(loadEndpointsOrThrow(request.getEndpointIds()));
+        group.setName(request.name());
+        group.setDescription(request.description());
+        if (request.endpointIds() != null) {
+            group.setEndpoints(loadEndpointsOrThrow(request.endpointIds()));
         }
         endpointGroupRepository.save(group);
         log.info("createEndpointGroup — created id={} name={}", group.getId(), group.getName());
@@ -211,18 +229,18 @@ public class PermissionManagementService {
     public EndpointGroupDto updateEndpointGroup(Integer id, EndpointGroupPatchRequest request) {
         log.debug("updateEndpointGroup — id={}", id);
         EndpointGroup group = findEndpointGroupById(id);
-        if (request.getName() != null && !request.getName().equals(group.getName())) {
-            if (endpointGroupRepository.existsByName(request.getName())) {
-                log.warn("updateEndpointGroup — name={} already exists", request.getName());
-                throw new EndpointGroupAlreadyExistsException(request.getName());
+        if (request.name() != null && !request.name().equals(group.getName())) {
+            if (endpointGroupRepository.existsByName(request.name())) {
+                log.warn("updateEndpointGroup — name={} already exists", request.name());
+                throw new EndpointGroupAlreadyExistsException(request.name());
             }
-            group.setName(request.getName());
+            group.setName(request.name());
         }
-        if (request.getDescription() != null) {
-            group.setDescription(request.getDescription());
+        if (request.description() != null) {
+            group.setDescription(request.description());
         }
-        if (request.getEndpointIds() != null) {
-            group.setEndpoints(loadEndpointsOrThrow(request.getEndpointIds()));
+        if (request.endpointIds() != null) {
+            group.setEndpoints(loadEndpointsOrThrow(request.endpointIds()));
         }
         endpointGroupRepository.save(group);
         log.info("updateEndpointGroup — updated id={}", id);
@@ -294,10 +312,10 @@ public class PermissionManagementService {
      */
     @Transactional
     public void createRule(PermissionRuleCreateRequest request) {
-        PermissionRuleKind kind = request.getKind();
-        Integer subjectId = request.getSubjectId();
-        Integer targetId = request.getTargetId();
-        boolean allow = request.getAllow();
+        PermissionRuleKind kind = request.kind();
+        Integer subjectId = request.subjectId();
+        Integer targetId = request.targetId();
+        boolean allow = request.allow();
         log.debug("createRule — kind={} subjectId={} targetId={} allow={}", kind, subjectId, targetId, allow);
         assertSubjectExists(kind, subjectId);
         Integer ruleId = switch (kind) {
@@ -457,25 +475,11 @@ public class PermissionManagementService {
 
     private PermissionRuleDto toDto(
             PermissionRuleKind kind, Integer id, Integer subjectId, Endpoint target, boolean allow) {
-        return PermissionRuleDto.builder()
-                .id(id)
-                .kind(kind)
-                .subjectId(subjectId)
-                .targetId(target.getId())
-                .targetName(target.getFunctionName())
-                .allow(allow)
-                .build();
+        return new PermissionRuleDto(id, kind, subjectId, target.getId(), target.getFunctionName(), allow);
     }
 
     private PermissionRuleDto toDto(
             PermissionRuleKind kind, Integer id, Integer subjectId, EndpointGroup target, boolean allow) {
-        return PermissionRuleDto.builder()
-                .id(id)
-                .kind(kind)
-                .subjectId(subjectId)
-                .targetId(target.getId())
-                .targetName(target.getName())
-                .allow(allow)
-                .build();
+        return new PermissionRuleDto(id, kind, subjectId, target.getId(), target.getName(), allow);
     }
 }

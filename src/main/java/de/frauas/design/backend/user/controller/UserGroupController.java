@@ -4,8 +4,8 @@ import de.frauas.design.backend.shared.security.Authorities;
 import de.frauas.design.backend.user.dto.UserGroupDto;
 import de.frauas.design.backend.user.service.UserGroupService;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,13 +23,16 @@ import java.util.List;
  * REST endpoints for user-group CRUD and desktop-group association management.
  * All endpoints require the {@code SCOPE_admin} authority (enforced class-wide).
  */
-@Slf4j
 @RestController
-@RequiredArgsConstructor
 @PreAuthorize(Authorities.IS_ADMIN)
 public class UserGroupController {
+    private static final Logger log = LoggerFactory.getLogger(UserGroupController.class);
 
     private final UserGroupService userGroupService;
+
+    public UserGroupController(UserGroupService userGroupService) {
+        this.userGroupService = userGroupService;
+    }
 
     /**
      * Lists all user groups.
@@ -54,9 +57,9 @@ public class UserGroupController {
      */
     @PostMapping("/user_group")
     public ResponseEntity<Void> createUserGroup(@Valid @RequestBody UserGroupDto request) {
-        log.info("POST /user_group — creating user group name={}", request.getName());
+        log.info("POST /user_group — creating user group name={}", request.name());
         UserGroupDto result = userGroupService.createUserGroup(request);
-        log.info("POST /user_group — user group created id={} name={}", result.getId(), result.getName());
+        log.info("POST /user_group — user group created id={} name={}", result.id(), result.name());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 

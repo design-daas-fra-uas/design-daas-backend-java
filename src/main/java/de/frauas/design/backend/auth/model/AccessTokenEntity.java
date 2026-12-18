@@ -6,9 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 import java.time.Instant;
 
@@ -21,9 +18,6 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "access_tokens")
-@Getter
-@Setter
-@NoArgsConstructor
 public class AccessTokenEntity {
 
     @Id
@@ -57,6 +51,9 @@ public class AccessTokenEntity {
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
+    public AccessTokenEntity() {
+    }
+
     /**
      * Marks this token as revoked (e.g. on logout).
      */
@@ -65,5 +62,69 @@ public class AccessTokenEntity {
             this.revoked = true;
             this.revokedAt = Instant.now();
         }
+    }
+
+    public Long getId() {
+        return this.id;
+    }
+
+    public String getJti() {
+        return this.jti;
+    }
+
+    public Integer getUserId() {
+        return this.userId;
+    }
+
+    public String getScope() {
+        return this.scope;
+    }
+
+    public Instant getIssuedAt() {
+        return this.issuedAt;
+    }
+
+    public Instant getExpiresAt() {
+        return this.expiresAt;
+    }
+
+    public boolean isRevoked() {
+        return this.revoked;
+    }
+
+    public Instant getRevokedAt() {
+        return this.revokedAt;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public void setJti(String jti) {
+        this.jti = jti;
+    }
+
+    public void setUserId(Integer userId) {
+        this.userId = userId;
+    }
+
+    public void setScope(String scope) {
+        this.scope = scope;
+    }
+
+    public void setIssuedAt(Instant issuedAt) {
+        this.issuedAt = issuedAt;
+    }
+
+    public void setExpiresAt(Instant expiresAt) {
+        this.expiresAt = expiresAt;
+    }
+
+    public void setRevoked(boolean revoked) {
+        this.revoked = revoked;
+    }
+
+    public void setRevokedAt(Instant revokedAt) {
+        this.revokedAt = revokedAt;
     }
 }

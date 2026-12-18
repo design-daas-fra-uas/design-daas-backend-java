@@ -86,7 +86,7 @@ class PermissionServiceTest {
 
         PermissionResultDto result = permissionService.checkPermission(999, FUNCTION);
 
-        assertThat(result.getUser()).containsEntry("name", "unknown");
+        assertThat(result.user()).containsEntry("name", "unknown");
         verify(endpointUserAccessRepo, never()).findAllByUserIdAndEndpoint_FunctionNameOrderByIdAsc(any(), any());
         verify(endpointUserGroupAccessRepo, never())
                 .findAllByUserGroupIdInAndEndpoint_FunctionNameOrderByIdAsc(any(), any());
@@ -106,7 +106,7 @@ class PermissionServiceTest {
 
         PermissionResultDto result = permissionService.checkPermission(50, FUNCTION);
 
-        assertThat(result.getResult()).isEqualTo("allow");
+        assertThat(result.result()).isEqualTo("allow");
         verify(endpointUserAccessRepo, never()).findAllByUserIdAndEndpoint_FunctionNameOrderByIdAsc(any(), any());
         verify(userRepository, never()).findGroupIdsByUserId(any());
     }
@@ -198,8 +198,8 @@ class PermissionServiceTest {
 
             PermissionResultDto result = permissionService.checkPermission(USER_ID, FUNCTION);
 
-            assertThat(result.getResult()).isEqualTo("allow");
-            assertThat(result.getUser()).containsEntry("id", USER_ID);
+            assertThat(result.result()).isEqualTo("allow");
+            assertThat(result.user()).containsEntry("id", USER_ID);
             verify(userRepository, never()).findGroupIdsByUserId(USER_ID);
             // Step 2–4 must never be consulted
             verifyNoInteractions(
@@ -215,7 +215,7 @@ class PermissionServiceTest {
 
             PermissionResultDto result = permissionService.checkPermission(USER_ID, FUNCTION);
 
-            assertThat(result.getResult()).isEqualTo("deny");
+            assertThat(result.result()).isEqualTo("deny");
         }
 
         @Test
@@ -228,7 +228,7 @@ class PermissionServiceTest {
 
             PermissionResultDto result = permissionService.checkPermission(USER_ID, FUNCTION);
 
-            assertThat(result.getResult()).isEqualTo("deny");
+            assertThat(result.result()).isEqualTo("deny");
             verify(userRepository, never()).findGroupIdsByUserId(USER_ID);
             verifyNoInteractions(
                     endpointUserGroupAccessRepo, endpointGroupUserAccessRepo, endpointGroupUserGroupAccessRepo);
@@ -260,7 +260,7 @@ class PermissionServiceTest {
 
             PermissionResultDto result = permissionService.checkPermission(USER_ID, FUNCTION);
 
-            assertThat(result.getResult()).isEqualTo("allow");
+            assertThat(result.result()).isEqualTo("allow");
             verifyNoInteractions(endpointGroupUserAccessRepo, endpointGroupUserGroupAccessRepo);
         }
 
@@ -274,7 +274,7 @@ class PermissionServiceTest {
 
             PermissionResultDto result = permissionService.checkPermission(USER_ID, FUNCTION);
 
-            assertThat(result.getResult()).isEqualTo("deny");
+            assertThat(result.result()).isEqualTo("deny");
         }
 
         @Test
@@ -288,7 +288,7 @@ class PermissionServiceTest {
 
             PermissionResultDto result = permissionService.checkPermission(USER_ID, FUNCTION);
 
-            assertThat(result.getResult()).isEqualTo("deny");
+            assertThat(result.result()).isEqualTo("deny");
             verifyNoInteractions(endpointGroupUserAccessRepo, endpointGroupUserGroupAccessRepo);
         }
     }
@@ -314,7 +314,7 @@ class PermissionServiceTest {
 
             PermissionResultDto result = permissionService.checkPermission(USER_ID, FUNCTION);
 
-            assertThat(result.getResult()).isEqualTo("allow");
+            assertThat(result.result()).isEqualTo("allow");
             verifyNoInteractions(endpointGroupUserGroupAccessRepo);
         }
 
@@ -328,7 +328,7 @@ class PermissionServiceTest {
 
             PermissionResultDto result = permissionService.checkPermission(USER_ID, FUNCTION);
 
-            assertThat(result.getResult()).isEqualTo("deny");
+            assertThat(result.result()).isEqualTo("deny");
         }
 
         @Test
@@ -341,7 +341,7 @@ class PermissionServiceTest {
 
             PermissionResultDto result = permissionService.checkPermission(USER_ID, FUNCTION);
 
-            assertThat(result.getResult())
+            assertThat(result.result())
                     .isEqualTo("deny"); // default: deny (matches PHP PermissionCalculationService)
         }
     }
@@ -373,7 +373,7 @@ class PermissionServiceTest {
 
             PermissionResultDto result = permissionService.checkPermission(USER_ID, FUNCTION);
 
-            assertThat(result.getResult()).isEqualTo("allow");
+            assertThat(result.result()).isEqualTo("allow");
         }
 
         @Test
@@ -387,7 +387,7 @@ class PermissionServiceTest {
 
             PermissionResultDto result = permissionService.checkPermission(USER_ID, FUNCTION);
 
-            assertThat(result.getResult()).isEqualTo("deny");
+            assertThat(result.result()).isEqualTo("deny");
         }
     }
 
@@ -407,7 +407,7 @@ class PermissionServiceTest {
 
             PermissionResultDto result = permissionService.checkPermission(USER_ID, FUNCTION);
 
-            assertThat(result.getResult()).isEqualTo("deny");
+            assertThat(result.result()).isEqualTo("deny");
         }
     }
 
@@ -420,7 +420,7 @@ class PermissionServiceTest {
         void nullFunctionName_returnsDenyWithoutQuerying() {
             PermissionResultDto result = permissionService.checkPermission(USER_ID, null);
 
-            assertThat(result.getResult()).isEqualTo("deny");
+            assertThat(result.result()).isEqualTo("deny");
             verifyNoInteractions(
                     endpointUserAccessRepo,
                     endpointUserGroupAccessRepo,
@@ -434,7 +434,7 @@ class PermissionServiceTest {
         void blankFunctionName_returnsDenyWithoutQuerying() {
             PermissionResultDto result = permissionService.checkPermission(USER_ID, "   ");
 
-            assertThat(result.getResult()).isEqualTo("deny");
+            assertThat(result.result()).isEqualTo("deny");
             verifyNoInteractions(
                     endpointUserAccessRepo,
                     endpointUserGroupAccessRepo,
@@ -448,7 +448,7 @@ class PermissionServiceTest {
         void nullUserId_returnsDenyWithoutQuerying() {
             PermissionResultDto result = permissionService.checkPermission(null, FUNCTION);
 
-            assertThat(result.getResult()).isEqualTo("deny");
+            assertThat(result.result()).isEqualTo("deny");
             verifyNoInteractions(
                     endpointUserAccessRepo,
                     endpointUserGroupAccessRepo,

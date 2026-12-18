@@ -1,6 +1,7 @@
 package de.frauas.design.backend.auth.exception;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -16,9 +17,9 @@ import java.util.Map;
  * shapes. Scoping by annotation (rather than {@code assignableTypes}) keeps this exception
  * package free of a direct dependency on the controller layer.</p>
  */
-@Slf4j
 @RestControllerAdvice(annotations = TokenEndpoint.class)
 public class TokenExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(TokenExceptionHandler.class);
 
     /**
      * Converts a rejected grant into an OAuth2-style error response, e.g.

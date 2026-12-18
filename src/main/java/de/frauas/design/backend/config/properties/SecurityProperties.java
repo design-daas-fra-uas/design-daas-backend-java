@@ -1,7 +1,5 @@
 package de.frauas.design.backend.config.properties;
 
-import lombok.Getter;
-import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -10,8 +8,6 @@ import org.springframework.validation.annotation.Validated;
  *
  * <p>Properties are prefixed with {@code app.security}.</p>
  */
-@Getter
-@Setter
 @Validated
 @ConfigurationProperties(prefix = "app.security")
 public class SecurityProperties {
@@ -21,4 +17,12 @@ public class SecurityProperties {
      * accessible without authentication.
      */
     private boolean swaggerPublic = false;
+
+    public boolean isSwaggerPublic() {
+        return this.swaggerPublic;
+    }
+
+    public void setSwaggerPublic(boolean swaggerPublic) {
+        this.swaggerPublic = swaggerPublic;
+    }
 }

@@ -4,8 +4,8 @@ import de.frauas.design.backend.auth.service.JwtUserResolver;
 import de.frauas.design.backend.permission.dto.PermissionResultDto;
 import de.frauas.design.backend.permission.service.PermissionService;
 import de.frauas.design.backend.shared.security.Authorities;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,15 +29,19 @@ import java.util.Map;
  * JWT, so a regular user can check their own permissions.</p>
  */
 @RestController
-@RequiredArgsConstructor
-@Slf4j
 public class PermissionController {
+    private static final Logger log = LoggerFactory.getLogger(PermissionController.class);
 
     private static final int UNRESOLVED_USER_ID = 0;
     private static final String UNKNOWN_USER_NAME = "unknown";
 
     private final PermissionService permissionService;
     private final JwtUserResolver jwtUserResolver;
+
+    public PermissionController(PermissionService permissionService, JwtUserResolver jwtUserResolver) {
+        this.permissionService = permissionService;
+        this.jwtUserResolver = jwtUserResolver;
+    }
 
     /**
      * Checks whether the given user may invoke the given function.
@@ -55,7 +59,7 @@ public class PermissionController {
 
         PermissionResultDto result = permissionService.checkPermission(userId, functionName);
 
-        log.debug("GET /permissions/{}/{} — result={}", functionName, userId, result.getResult());
+        log.debug("GET /permissions/{}/{} — result={}", functionName, userId, result.result());
 
         return ResponseEntity.ok(result);
     }
@@ -99,7 +103,7 @@ public class PermissionController {
 
         PermissionResultDto result = permissionService.checkPermission(userId, functionName);
 
-        log.debug("POST /permissions_info — userId={} function={} result={}", userId, functionName, result.getResult());
+        log.debug("POST /permissions_info — userId={} function={} result={}", userId, functionName, result.result());
 
         return ResponseEntity.ok(result);
     }

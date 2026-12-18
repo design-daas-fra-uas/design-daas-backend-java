@@ -2,7 +2,6 @@ package de.frauas.design.backend.config;
 
 import de.frauas.design.backend.config.properties.SecurityProperties;
 import de.frauas.design.backend.shared.security.Authorities;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -25,7 +24,6 @@ import org.springframework.web.cors.CorsConfigurationSource;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-@RequiredArgsConstructor
 public class SecurityConfig {
 
     private static final String[] SWAGGER_ENDPOINTS = {"/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html"};
@@ -33,6 +31,15 @@ public class SecurityConfig {
     private final JwtDecoder jwtDecoder;
     private final CorsConfigurationSource corsConfigurationSource;
     private final SecurityProperties securityProperties;
+
+    public SecurityConfig(
+            JwtDecoder jwtDecoder,
+            CorsConfigurationSource corsConfigurationSource,
+            SecurityProperties securityProperties) {
+        this.jwtDecoder = jwtDecoder;
+        this.corsConfigurationSource = corsConfigurationSource;
+        this.securityProperties = securityProperties;
+    }
 
     /**
      * Configures the API security filter chain.

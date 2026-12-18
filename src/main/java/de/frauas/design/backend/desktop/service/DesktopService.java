@@ -15,8 +15,8 @@ import de.frauas.design.backend.desktop.repository.DesktopRepository;
 import de.frauas.design.backend.user.exception.UserGroupNotFoundException;
 import de.frauas.design.backend.user.model.UserGroup;
 import de.frauas.design.backend.user.repository.UserGroupRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,14 +29,22 @@ import java.util.Set;
  * Core business logic for desktop and desktop-group management, including user-group
  * association handling.
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class DesktopService {
+    private static final Logger log = LoggerFactory.getLogger(DesktopService.class);
 
     private final DesktopRepository desktopRepository;
     private final DesktopGroupRepository desktopGroupRepository;
     private final UserGroupRepository userGroupRepository;
+
+    public DesktopService(
+            DesktopRepository desktopRepository,
+            DesktopGroupRepository desktopGroupRepository,
+            UserGroupRepository userGroupRepository) {
+        this.desktopRepository = desktopRepository;
+        this.desktopGroupRepository = desktopGroupRepository;
+        this.userGroupRepository = userGroupRepository;
+    }
 
     // ---- Desktops ----
 
@@ -72,17 +80,17 @@ public class DesktopService {
      */
     @Transactional
     public void createDesktop(DesktopCreateRequest request) {
-        log.debug("createDesktop(DesktopCreateRequest) — description={}", request.getDescription());
+        log.debug("createDesktop(DesktopCreateRequest) — description={}", request.description());
         List<DesktopCreateRequest.SubGroupRequest> subGroups =
-                request.getGroups() != null ? request.getGroups() : List.of();
+                request.groups() != null ? request.groups() : List.of();
         assertSubGroupDescriptionsAvailable(subGroups);
 
         Desktop desktop = new Desktop();
-        desktop.setDescription(request.getDescription());
+        desktop.setDescription(request.description());
         Desktop savedDesktop = desktopRepository.save(desktop);
         for (DesktopCreateRequest.SubGroupRequest sgReq : subGroups) {
             DesktopGroup g = new DesktopGroup();
-            g.setDescription(sgReq.getDescription());
+            g.setDescription(sgReq.description());
             linkDesktopAndGroup(savedDesktop, g);
             desktopGroupRepository.save(g);
             log.debug(
@@ -101,7 +109,7 @@ public class DesktopService {
     private void assertSubGroupDescriptionsAvailable(List<DesktopCreateRequest.SubGroupRequest> subGroups) {
         Set<String> seen = new HashSet<>();
         for (DesktopCreateRequest.SubGroupRequest sgReq : subGroups) {
-            String description = sgReq.getDescription();
+            String description = sgReq.description();
             if (!seen.add(description) || desktopGroupRepository.existsByDescription(description)) {
                 throw new DesktopGroupAlreadyExistsException(description);
             }
@@ -150,13 +158,13 @@ public class DesktopService {
      */
     @Transactional
     public void createDesktopGroup(DesktopGroupCreateRequest request) {
-        log.debug("createDesktopGroup — description={}", request.getDescription());
-        if (desktopGroupRepository.existsByDescription(request.getDescription())) {
-            log.warn("createDesktopGroup — description={} already exists", request.getDescription());
-            throw new DesktopGroupAlreadyExistsException(request.getDescription());
+        log.debug("createDesktopGroup — description={}", request.description());
+        if (desktopGroupRepository.existsByDescription(request.description())) {
+            log.warn("createDesktopGroup — description={} already exists", request.description());
+            throw new DesktopGroupAlreadyExistsException(request.description());
         }
         DesktopGroup g = new DesktopGroup();
-        g.setDescription(request.getDescription());
+        g.setDescription(request.description());
         DesktopGroup savedGroup = desktopGroupRepository.save(g);
         log.info("createDesktopGroup — created id={}", savedGroup.getId());
     }

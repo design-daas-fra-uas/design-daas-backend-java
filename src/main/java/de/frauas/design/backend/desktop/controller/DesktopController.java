@@ -6,8 +6,8 @@ import de.frauas.design.backend.desktop.exception.DesktopNotFoundException;
 import de.frauas.design.backend.desktop.service.DesktopService;
 import de.frauas.design.backend.shared.security.Authorities;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,13 +24,16 @@ import java.util.List;
  * REST endpoints for desktop CRUD. All endpoints require the {@code SCOPE_admin}
  * authority (enforced class-wide).
  */
-@Slf4j
 @RestController
-@RequiredArgsConstructor
 @PreAuthorize(Authorities.IS_ADMIN)
 public class DesktopController {
+    private static final Logger log = LoggerFactory.getLogger(DesktopController.class);
 
     private final DesktopService desktopService;
+
+    public DesktopController(DesktopService desktopService) {
+        this.desktopService = desktopService;
+    }
 
     /**
      * Lists all desktops.
@@ -60,7 +63,7 @@ public class DesktopController {
     @PostMapping("/desktop")
     public ResponseEntity<Void> createDesktop(@Valid @RequestBody DesktopCreateRequest request) {
 
-        log.info("POST /desktop — creating desktop description={}", request.getDescription());
+        log.info("POST /desktop — creating desktop description={}", request.description());
 
         desktopService.createDesktop(request);
 

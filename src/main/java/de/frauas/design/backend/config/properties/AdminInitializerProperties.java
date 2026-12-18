@@ -2,16 +2,12 @@ package de.frauas.design.backend.config.properties;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import lombok.Getter;
-import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
 /**
  * Configuration for the default administrator initialization.
  */
-@Getter
-@Setter
 @Validated
 @ConfigurationProperties(prefix = "app.admin-initializer")
 public class AdminInitializerProperties {
@@ -38,4 +34,28 @@ public class AdminInitializerProperties {
      */
     @NotBlank
     private String password;
+
+    public boolean isEnabled() {
+        return this.enabled;
+    }
+
+    public String getEmail() {
+        return this.email;
+    }
+
+    public String getPassword() {
+        return this.password;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
 }

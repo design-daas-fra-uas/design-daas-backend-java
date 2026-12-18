@@ -1,8 +1,5 @@
 package de.frauas.design.backend.permission.dto;
 
-import lombok.Builder;
-import lombok.Data;
-
 import java.util.Map;
 
 /**
@@ -16,19 +13,13 @@ import java.util.Map;
  *   "user": { "id": 1, "name": "john" }
  * }
  * }</pre>
+ *
+ * @param result either {@code "allow"} or {@code "deny"}
+ * @param user   basic info about the user the check was performed for: {@code {id, name}}
  */
-@Data
-@Builder
-public class PermissionResultDto {
-
+public record PermissionResultDto(String result, Map<String, Object> user) {
     private static final String RESULT_ALLOW = "allow";
     private static final String RESULT_DENY = "deny";
-
-    /** Either {@code "allow"} or {@code "deny"}. */
-    private String result;
-
-    /** Basic info about the user the check was performed for: {@code {id, name}}. */
-    private Map<String, Object> user;
 
     /**
      * Builds an "allow" result for the given user.
@@ -51,9 +42,6 @@ public class PermissionResultDto {
     }
 
     private static PermissionResultDto of(String result, Integer userId, String userName) {
-        return PermissionResultDto.builder()
-                .result(result)
-                .user(Map.of("id", userId, "name", userName))
-                .build();
+        return new PermissionResultDto(result, Map.of("id", userId, "name", userName));
     }
 }

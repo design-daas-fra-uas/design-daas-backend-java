@@ -8,10 +8,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,10 +17,6 @@ import java.util.List;
  */
 @Entity
 @Table(name = "desktops")
-@Getter
-@Setter
-@NoArgsConstructor
-@ToString(exclude = "desktopGroups")
 public class Desktop {
 
     @Id
@@ -37,4 +29,36 @@ public class Desktop {
     /** Inverse side of DesktopGroup.desktops — allows DesktopDto to include group IDs. */
     @ManyToMany(mappedBy = "desktops", fetch = FetchType.LAZY)
     private List<DesktopGroup> desktopGroups = new ArrayList<>();
+
+    public Desktop() {
+    }
+
+    public Integer getId() {
+        return this.id;
+    }
+
+    public String getDescription() {
+        return this.description;
+    }
+
+    public List<DesktopGroup> getDesktopGroups() {
+        return this.desktopGroups;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public void setDesktopGroups(List<DesktopGroup> desktopGroups) {
+        this.desktopGroups = desktopGroups;
+    }
+
+    @Override
+    public String toString() {
+        return "Desktop(id=" + this.getId() + ", description=" + this.getDescription() + ")";
+    }
 }

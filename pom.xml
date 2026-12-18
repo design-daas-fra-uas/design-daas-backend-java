@@ -23,13 +23,11 @@
           Spring Boot 4.1.0 manages spring-security-oauth2-authorization-server
           through spring-security.version (7.1.0), so no explicit version needed.
           springdoc 3.x targets Spring Boot 4.x / Spring Framework 7.x.
-          Lombok 1.18.46 is the version managed by Spring Boot 4.1.0 BOM.
           Surefire 3.5.6 is managed by Boot 4.1.0.
           ArchUnit 1.4.1 + junit-platform.properties (interceptors.enabled=false)
           restores @ArchTest field discovery under Surefire 3.5.x / JUnit Platform 1.12+.
         -->
         <springdoc.version>3.0.3</springdoc.version>
-        <lombok.version>1.18.46</lombok.version>
         <jacoco.version>0.8.16</jacoco.version>
         <!-- Minimum covered ratio checked by `mvn verify` (jacoco:check) -->
         <coverage.line.minimum>0.80</coverage.line.minimum>
@@ -104,13 +102,6 @@
             <version>${springdoc.version}</version>
         </dependency>
 
-        <!-- Lombok -->
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <optional>true</optional>
-        </dependency>
-
         <!-- Test -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -165,25 +156,6 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
                     <release>21</release>
-                    <annotationProcessorPaths>
-                        <path>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok</artifactId>
-                            <version>${lombok.version}</version>
-                        </path>
-                    </annotationProcessorPaths>
-                    <compilerArgs>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.jvm=ALL-UNNAMED</arg>
-                    </compilerArgs>
                 </configuration>
             </plugin>
             <!-- Test coverage: report in target/site/jacoco/index.html; `mvn verify` fails
@@ -244,12 +216,6 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
-                    <excludes>
-                        <exclude>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok</artifactId>
-                        </exclude>
-                    </excludes>
                 </configuration>
             </plugin>
         </plugins>

@@ -9,8 +9,8 @@ import de.frauas.design.backend.auth.model.AccessTokenEntity;
 import de.frauas.design.backend.auth.repository.AccessTokenRepository;
 import de.frauas.design.backend.user.model.BaseUser;
 import de.frauas.design.backend.user.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
@@ -32,12 +32,16 @@ import org.springframework.stereotype.Service;
  * been checked once — this just repeats the check to give a clearer error message.</p>
  */
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class SessionService {
+    private static final Logger log = LoggerFactory.getLogger(SessionService.class);
 
     private final UserRepository userRepository;
     private final AccessTokenRepository accessTokenRepository;
+
+    public SessionService(UserRepository userRepository, AccessTokenRepository accessTokenRepository) {
+        this.userRepository = userRepository;
+        this.accessTokenRepository = accessTokenRepository;
+    }
 
     /**
      * Validates the given JWT and returns the session summary.

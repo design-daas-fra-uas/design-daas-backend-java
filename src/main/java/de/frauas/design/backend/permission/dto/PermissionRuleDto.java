@@ -1,8 +1,5 @@
 package de.frauas.design.backend.permission.dto;
 
-import lombok.Builder;
-import lombok.Data;
-
 /**
  * Response payload for one permission rule.
  *
@@ -11,13 +8,12 @@ import lombok.Data;
  * kind, which is why deleting a rule needs both. {@code targetName} is the function or
  * endpoint-group name, so clients do not need a second lookup.</p>
  */
-@Data
-@Builder
-public class PermissionRuleDto {
-    private Integer id;
-    private PermissionRuleKind kind;
-    private Integer subjectId;
-    private Integer targetId;
-    private String targetName;
-    private boolean allow;
+public record PermissionRuleDto(
+    Integer id,
+    PermissionRuleKind kind,
+    Integer subjectId,
+    Integer targetId,
+    String targetName,
+    boolean allow
+) {
 }

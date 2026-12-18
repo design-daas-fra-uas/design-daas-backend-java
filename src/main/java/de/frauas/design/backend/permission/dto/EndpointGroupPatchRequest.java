@@ -1,7 +1,6 @@
 package de.frauas.design.backend.permission.dto;
 
 import jakarta.validation.constraints.Size;
-import lombok.Data;
 
 import java.util.List;
 
@@ -11,14 +10,9 @@ import java.util.List;
  *
  * <p>A non-null {@code endpointIds} replaces the group's endpoints entirely.</p>
  */
-@Data
-public class EndpointGroupPatchRequest {
-
-    @Size(min = 1, max = 255, message = "name must be between 1 and 255 characters")
-    private String name;
-
-    @Size(max = 255)
-    private String description;
-
-    private List<Integer> endpointIds;
+public record EndpointGroupPatchRequest(
+    @Size(min = 1, max = 255, message = "name must be between 1 and 255 characters") String name,
+    @Size(max = 255) String description,
+    List<Integer> endpointIds
+) {
 }

@@ -8,8 +8,8 @@ import de.frauas.design.backend.user.model.User;
 import de.frauas.design.backend.user.model.UserGroup;
 import de.frauas.design.backend.user.repository.UserGroupRepository;
 import de.frauas.design.backend.user.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,13 +24,17 @@ import java.util.stream.Collectors;
  * Core business logic for user-group management, including desktop-group membership
  * synchronisation.
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class UserGroupService {
+    private static final Logger log = LoggerFactory.getLogger(UserGroupService.class);
 
     private final UserGroupRepository userGroupRepository;
     private final UserRepository userRepository;
+
+    public UserGroupService(UserGroupRepository userGroupRepository, UserRepository userRepository) {
+        this.userGroupRepository = userGroupRepository;
+        this.userRepository = userRepository;
+    }
 
     /**
      * Returns every user group.
@@ -54,10 +58,10 @@ public class UserGroupService {
      */
     @Transactional
     public UserGroupDto createUserGroup(UserGroupDto request) {
-        log.debug("createUserGroup — name={}", request.getName());
+        log.debug("createUserGroup — name={}", request.name());
         UserGroup group = new UserGroup();
-        group.setName(resolveGroupName(request.getName(), request.getDescription(), "createUserGroup"));
-        group.setDescription(request.getDescription());
+        group.setName(resolveGroupName(request.name(), request.description(), "createUserGroup"));
+        group.setDescription(request.description());
         userGroupRepository.save(group);
         log.info("createUserGroup — created id={} name={}", group.getId(), group.getName());
         return UserGroupDto.from(group);
@@ -76,15 +80,15 @@ public class UserGroupService {
     public UserGroupDto updateUserGroup(Integer id, UserGroupDto request) {
         log.debug("updateUserGroup — id={}", id);
         UserGroup group = userGroupRepository.findById(id).orElseThrow(() -> new UserGroupNotFoundException(id));
-        if (request.getName() != null || request.getDescription() != null) {
+        if (request.name() != null || request.description() != null) {
             String updatedDescription =
-                    request.getDescription() != null ? request.getDescription() : group.getDescription();
-            String updatedName = request.getName() != null ? request.getName() : group.getName();
+                    request.description() != null ? request.description() : group.getDescription();
+            String updatedName = request.name() != null ? request.name() : group.getName();
             group.setName(resolveGroupName(updatedName, updatedDescription, "updateUserGroup"));
             group.setDescription(updatedDescription);
         }
-        if (request.getUserIds() != null) {
-            syncGroupMembership(group, new HashSet<>(request.getUserIds()));
+        if (request.userIds() != null) {
+            syncGroupMembership(group, new HashSet<>(request.userIds()));
         }
         userGroupRepository.save(group);
         log.info("updateUserGroup — updated id={}", id);

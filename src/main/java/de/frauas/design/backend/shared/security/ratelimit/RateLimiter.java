@@ -1,7 +1,8 @@
 package de.frauas.design.backend.shared.security.ratelimit;
 
 import java.util.concurrent.ConcurrentHashMap;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -13,8 +14,8 @@ import org.springframework.stereotype.Component;
  * with every client that ever called an endpoint.</p>
  */
 @Component
-@Slf4j
 public class RateLimiter {
+    private static final Logger log = LoggerFactory.getLogger(RateLimiter.class);
 
     private static final long REFILL_PERIOD_MILLIS = 60_000L;
 

@@ -30,7 +30,7 @@ class GlobalExceptionHandlerTest {
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(resp.getBody()).isNotNull();
-        assertThat(resp.getBody().getMessage()).isEqualTo("User not found: 99");
+        assertThat(resp.getBody().message()).isEqualTo("User not found: 99");
     }
 
     @Test
@@ -41,7 +41,7 @@ class GlobalExceptionHandlerTest {
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(resp.getBody()).isNotNull();
-        assertThat(resp.getBody().getMessage()).contains("Email already in use");
+        assertThat(resp.getBody().message()).contains("Email already in use");
     }
 
     @Test
@@ -51,7 +51,7 @@ class GlobalExceptionHandlerTest {
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(resp.getBody()).isNotNull();
-        assertThat(resp.getBody().getMessage()).isEqualTo("Access denied");
+        assertThat(resp.getBody().message()).isEqualTo("Access denied");
     }
 
     @Test
@@ -61,7 +61,7 @@ class GlobalExceptionHandlerTest {
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(resp.getBody()).isNotNull();
-        assertThat(resp.getBody().getMessage()).isEqualTo("Already associated");
+        assertThat(resp.getBody().message()).isEqualTo("Already associated");
     }
 
     @Test
@@ -72,9 +72,9 @@ class GlobalExceptionHandlerTest {
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(resp.getBody()).isNotNull();
         // Must contain a reference the operator can search in logs
-        assertThat(resp.getBody().getMessage()).contains("Support reference:");
+        assertThat(resp.getBody().message()).contains("Support reference:");
         // Must NOT leak the raw exception detail to the caller (SEC-M2)
-        assertThat(resp.getBody().getMessage()).doesNotContain("something blew up");
+        assertThat(resp.getBody().message()).doesNotContain("something blew up");
     }
 
     @Test
@@ -85,7 +85,7 @@ class GlobalExceptionHandlerTest {
             ResponseEntity<ErrorResponse> resp = handler.handleGeneric(new RuntimeException("boom"));
 
             assertThat(resp.getBody()).isNotNull();
-            assertThat(resp.getBody().getMessage()).endsWith("Support reference: req-123");
+            assertThat(resp.getBody().message()).endsWith("Support reference: req-123");
         } finally {
             MDC.remove(RequestIdFilter.MDC_KEY);
         }
@@ -99,7 +99,7 @@ class GlobalExceptionHandlerTest {
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(resp.getBody()).isNotNull();
-        assertThat(resp.getBody().getMessage()).isEqualTo("The request conflicts with existing data");
+        assertThat(resp.getBody().message()).isEqualTo("The request conflicts with existing data");
     }
 
     record Named(@NotBlank String name) {}
@@ -114,7 +114,7 @@ class GlobalExceptionHandlerTest {
 
             assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(resp.getBody()).isNotNull();
-            assertThat(resp.getBody().getMessage()).startsWith("name: ");
+            assertThat(resp.getBody().message()).startsWith("name: ");
         }
     }
 }

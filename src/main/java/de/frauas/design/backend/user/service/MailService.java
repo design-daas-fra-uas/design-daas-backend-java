@@ -3,8 +3,8 @@ package de.frauas.design.backend.user.service;
 import de.frauas.design.backend.shared.util.LogMasking;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.MailSendException;
@@ -30,9 +30,8 @@ import java.nio.charset.StandardCharsets;
  * (and here) because an {@code @Async void} method has no caller to report them to.</p>
  */
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class MailService {
+    private static final Logger log = LoggerFactory.getLogger(MailService.class);
 
     private static final String REGISTRATION_CODE_TEMPLATE = "mail/registration-code";
     private static final String APPLICATION_REQUEST_TEMPLATE = "mail/application-request";
@@ -47,6 +46,11 @@ public class MailService {
 
     @Value("${app.mail.from:noreply@design.local}")
     private String fromAddress;
+
+    public MailService(JavaMailSender mailSender, TemplateEngine templateEngine) {
+        this.mailSender = mailSender;
+        this.templateEngine = templateEngine;
+    }
 
     /**
      * Sends the one-time email-verification code using the {@code mail/registration-code}

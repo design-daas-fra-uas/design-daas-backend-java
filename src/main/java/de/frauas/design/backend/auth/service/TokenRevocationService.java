@@ -3,8 +3,8 @@ package de.frauas.design.backend.auth.service;
 import de.frauas.design.backend.auth.repository.AccessTokenRepository;
 import de.frauas.design.backend.auth.repository.RefreshTokenRepository;
 import de.frauas.design.backend.shared.event.UserSessionsInvalidatedEvent;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,13 +20,21 @@ import java.time.Instant;
  * {@link TokenRevocationValidator}; revoked refresh tokens can no longer be redeemed.</p>
  */
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class TokenRevocationService {
+    private static final Logger log = LoggerFactory.getLogger(TokenRevocationService.class);
 
     private final AccessTokenRepository accessTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final Clock clock;
+
+    public TokenRevocationService(
+            AccessTokenRepository accessTokenRepository,
+            RefreshTokenRepository refreshTokenRepository,
+            Clock clock) {
+        this.accessTokenRepository = accessTokenRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.clock = clock;
+    }
 
     /**
      * Revokes the caller's current access token and, if supplied, their refresh token.

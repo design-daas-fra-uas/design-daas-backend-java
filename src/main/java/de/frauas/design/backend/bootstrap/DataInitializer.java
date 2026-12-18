@@ -4,9 +4,9 @@ import de.frauas.design.backend.config.properties.AdminInitializerProperties;
 import de.frauas.design.backend.shared.util.LogMasking;
 import de.frauas.design.backend.user.model.Admin;
 import de.frauas.design.backend.user.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,13 +20,21 @@ import org.springframework.transaction.annotation.Transactional;
  * the configured email address exists.</p>
  */
 @Component
-@RequiredArgsConstructor
-@Slf4j
 public class DataInitializer implements ApplicationRunner {
+    private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AdminInitializerProperties properties;
+
+    public DataInitializer(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            AdminInitializerProperties properties) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.properties = properties;
+    }
 
     @Override
     @Transactional

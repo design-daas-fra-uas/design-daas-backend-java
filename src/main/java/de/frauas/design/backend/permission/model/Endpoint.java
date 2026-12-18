@@ -6,9 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 /**
  * A single callable design-daas function that permission rules can target directly
@@ -17,9 +14,6 @@ import lombok.Setter;
  */
 @Entity
 @Table(name = "endpoints")
-@Getter
-@Setter
-@NoArgsConstructor
 public class Endpoint {
 
     @Id
@@ -31,4 +25,31 @@ public class Endpoint {
 
     @Column
     private String description;
+
+    public Endpoint() {
+    }
+
+    public Integer getId() {
+        return this.id;
+    }
+
+    public String getFunctionName() {
+        return this.functionName;
+    }
+
+    public String getDescription() {
+        return this.description;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
+    }
+
+    public void setFunctionName(String functionName) {
+        this.functionName = functionName;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
 }

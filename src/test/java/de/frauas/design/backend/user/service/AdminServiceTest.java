@@ -63,10 +63,7 @@ class AdminServiceTest {
         @Test
         @DisplayName("creates admin with valid data")
         void createAdmin_valid_returnsDto() {
-            CreateAdminRequest req = new CreateAdminRequest();
-            req.setName("AdminX");
-            req.setEmail("admin@example.com");
-            req.setPassword("AdminPass1");
+            CreateAdminRequest req = new CreateAdminRequest("AdminX", "admin@example.com", "AdminPass1");
 
             when(userRepository.findByEmail("admin@example.com")).thenReturn(Optional.empty());
             when(passwordEncoder.encode("AdminPass1")).thenReturn("hashed");
@@ -78,17 +75,14 @@ class AdminServiceTest {
 
             AdminDto dto = adminService.createAdmin(req);
 
-            assertThat(dto.getEmail()).isEqualTo("admin@example.com");
-            assertThat(dto.getRole()).isEqualTo("admin");
+            assertThat(dto.email()).isEqualTo("admin@example.com");
+            assertThat(dto.role()).isEqualTo("admin");
         }
 
         @Test
         @DisplayName("throws on duplicate admin email")
         void createAdmin_duplicateEmail_throws() {
-            CreateAdminRequest req = new CreateAdminRequest();
-            req.setName("AdminX");
-            req.setEmail("admin@example.com");
-            req.setPassword("AdminPass1");
+            CreateAdminRequest req = new CreateAdminRequest("AdminX", "admin@example.com", "AdminPass1");
 
             when(userRepository.findByEmail("admin@example.com"))
                     .thenReturn(Optional.of(makeAdmin(1, "admin@example.com")));
@@ -112,7 +106,7 @@ class AdminServiceTest {
             List<AdminDto> admins = adminService.getAllAdmins();
 
             assertThat(admins).hasSize(2);
-            assertThat(admins).extracting(AdminDto::getEmail).containsExactlyInAnyOrder("a1@e.com", "a2@e.com");
+            assertThat(admins).extracting(AdminDto::email).containsExactlyInAnyOrder("a1@e.com", "a2@e.com");
         }
     }
 
@@ -125,7 +119,7 @@ class AdminServiceTest {
         void getAdminById_existing_returnsDto() {
             when(userRepository.findAdminById(2)).thenReturn(Optional.of(makeAdmin(2, "a@example.com")));
 
-            assertThat(adminService.getAdminById(2).getEmail()).isEqualTo("a@example.com");
+            assertThat(adminService.getAdminById(2).email()).isEqualTo("a@example.com");
         }
 
         @Test
