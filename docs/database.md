@@ -194,8 +194,9 @@ SELECT version, description, installed_on, success FROM flyway_schema_history OR
   migration that has already been applied: Flyway's checksum validation would stop the
   application at startup.
 - **Testing a migration:** `FlywayPostgresIntegrationTest` applies all migrations to a real
-  PostgreSQL in a Testcontainers container and validates the entities against the result. It is
-  skipped when Docker is not available.
+  PostgreSQL (downloaded binaries started as the current user, no Docker needed) and validates the
+  entities against the result. A second test upgrades a version-3 database that already has a refresh
+  token, and checks the token is hashed in place.
 - **Maintaining permission data:** use the
   [permission management API](api.md#9-permission-management) rather than SQL. The API checks
   that subjects and targets exist and rejects duplicate rules.

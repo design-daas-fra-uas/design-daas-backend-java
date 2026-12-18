@@ -150,7 +150,7 @@ curl -X POST http://localhost:8080/oauth2/user/token \
 | JDK | 21 | Temurin recommended |
 | Maven | 3.9 or later | No Maven wrapper is included |
 | PostgreSQL | 15 or later | Tested with 18 |
-| Docker | Current | Optional: local PostgreSQL, container build, migration test |
+| Docker | Current | Optional: local PostgreSQL, container build (the migration test needs no Docker) |
 | SMTP account | – | Optional; required for registration e-mails (`MAIL_ENABLED=true`) |
 
 Debian 12 ships neither Java 21 nor Maven 3.9. Install them, and Docker, as root:
