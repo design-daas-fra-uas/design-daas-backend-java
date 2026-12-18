@@ -1,9 +1,10 @@
 package de.frauas.design.backend.integration;
 
 import com.jayway.jsonpath.JsonPath;
+import de.frauas.design.backend.auth.service.TokenHasher;
 import de.frauas.design.backend.auth.repository.AccessTokenRepository;
+import de.frauas.design.backend.auth.repository.LoginAttemptRepository;
 import de.frauas.design.backend.auth.repository.RefreshTokenRepository;
-import de.frauas.design.backend.user.model.BaseUser;
 import de.frauas.design.backend.user.model.User;
 import de.frauas.design.backend.user.repository.UserRepository;
 import de.frauas.design.backend.user.service.UserService;
@@ -34,6 +35,8 @@ class AuthHardeningIntegrationTest extends BaseIntegrationTest {
     private static final String LOCK_EMAIL = "lockout.test@example.com";
     private static final String LOGOUT_EMAIL = "logout.test@example.com";
     private static final String DISABLE_EMAIL = "disable.test@example.com";
+    private static final String REUSE_EMAIL = "reuse.test@example.com";
+    private static final String PARALLEL_EMAIL = "parallel.test@example.com";
 
     @Autowired
     UserRepository userRepository;
@@ -50,9 +53,12 @@ class AuthHardeningIntegrationTest extends BaseIntegrationTest {
     @Autowired
     RefreshTokenRepository refreshTokenRepository;
 
+    @Autowired
+    LoginAttemptRepository loginAttemptRepository;
+
     @BeforeAll
     void createUsers() {
-        for (String email : new String[] {LOCK_EMAIL, LOGOUT_EMAIL, DISABLE_EMAIL}) {
+        for (String email : new String[] {LOCK_EMAIL, LOGOUT_EMAIL, DISABLE_EMAIL, REUSE_EMAIL, PARALLEL_EMAIL}) {
             userRepository.findByEmail(email).ifPresent(userRepository::delete);
             User user = new User();
             user.setName("Hardening Tester");
@@ -65,7 +71,7 @@ class AuthHardeningIntegrationTest extends BaseIntegrationTest {
 
     @AfterAll
     void cleanup() {
-        for (String email : new String[] {LOCK_EMAIL, LOGOUT_EMAIL, DISABLE_EMAIL}) {
+        for (String email : new String[] {LOCK_EMAIL, LOGOUT_EMAIL, DISABLE_EMAIL, REUSE_EMAIL, PARALLEL_EMAIL}) {
             userRepository.findByEmail(email).ifPresent(u -> {
                 deleteTokensOf(u.getId());
                 userRepository.deleteById(u.getId());
@@ -84,29 +90,89 @@ class AuthHardeningIntegrationTest extends BaseIntegrationTest {
                 .getContentAsString();
     }
 
+    private static final String ATTACKER_IP = "198.51.100.9";
+    private static final String OWNER_IP = "203.0.113.20";
+
+    private org.springframework.test.web.servlet.ResultActions loginFrom(String ip, String email, String password)
+            throws Exception {
+        return mockMvc.perform(post("/oauth2/user/token")
+                .with(request -> {
+                    request.setRemoteAddr(ip);
+                    return request;
+                })
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .param("grant_type", "password")
+                .param("username", email)
+                .param("password", password));
+    }
+
     @Test
-    @DisplayName("failed attempts are persisted and lock the account after 5 failures")
-    void failedLogins_lockAccount() throws Exception {
+    @DisplayName("5 failures lock the account for that address only: the owner can still log in")
+    void failedLogins_lockOnlyTheAddressThatFailed() throws Exception {
         for (int i = 0; i < 5; i++) {
-            mockMvc.perform(post("/oauth2/user/token")
-                            .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                            .param("grant_type", "password")
-                            .param("username", LOCK_EMAIL)
-                            .param("password", "Wrong-password1"))
-                    .andExpect(status().isUnauthorized());
+            loginFrom(ATTACKER_IP, LOCK_EMAIL, "Wrong-password1").andExpect(status().isUnauthorized());
         }
 
-        BaseUser stored = userRepository.findByEmail(LOCK_EMAIL).orElseThrow();
-        assertThat(stored.getFailedLoginAttempts()).isEqualTo(5);
-        assertThat(stored.getLockedUntil()).isNotNull();
-
-        mockMvc.perform(post("/oauth2/user/token")
-                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                        .param("grant_type", "password")
-                        .param("username", LOCK_EMAIL)
-                        .param("password", PASSWORD))
+        // the attacker is locked out, even with the right password
+        loginFrom(ATTACKER_IP, LOCK_EMAIL, PASSWORD)
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.error").value("account_locked"));
+
+        // the owner, from another address, is not (the lock is no denial of service)
+        loginFrom(OWNER_IP, LOCK_EMAIL, PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("parallel failed logins are all counted and lock the address")
+    void parallelFailures_areAllCounted() throws Exception {
+        int attempts = 5;
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(attempts);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var results = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+        for (int i = 0; i < attempts; i++) {
+            results.add(pool.submit(() -> {
+                start.await();
+                return loginFrom("198.51.100.77", PARALLEL_EMAIL, "Wrong-password1")
+                        .andReturn()
+                        .getResponse()
+                        .getStatus();
+            }));
+        }
+        start.countDown();
+        for (var result : results) {
+            assertThat(result.get()).isEqualTo(401);
+        }
+        pool.shutdown();
+
+        var counter = loginAttemptRepository
+                .findBySubjectHashAndClientIp(TokenHasher.sha256(PARALLEL_EMAIL), "198.51.100.77")
+                .orElseThrow();
+        assertThat(counter.getFailures()).isEqualTo(attempts);
+        assertThat(counter.getLockedUntil()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("an unknown e-mail is counted and locked like a known one")
+    void unknownEmail_isLockedLikeAKnownOne() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            loginFrom("198.51.100.88", "nobody@example.com", "Wrong-password1").andExpect(status().isUnauthorized());
+        }
+        loginFrom("198.51.100.88", "nobody@example.com", "Wrong-password1")
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.error").value("account_locked"));
+    }
+
+    @Test
+    @DisplayName("a successful login clears the failures of that address")
+    void successfulLogin_clearsTheFailures() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            loginFrom("198.51.100.55", LOGOUT_EMAIL, "Wrong-password1").andExpect(status().isUnauthorized());
+        }
+        loginFrom("198.51.100.55", LOGOUT_EMAIL, PASSWORD).andExpect(status().isOk());
+
+        assertThat(loginAttemptRepository.findBySubjectHashAndClientIp(
+                        TokenHasher.sha256(LOGOUT_EMAIL), "198.51.100.55"))
+                .isEmpty();
     }
 
     @Test
@@ -151,9 +217,53 @@ class AuthHardeningIntegrationTest extends BaseIntegrationTest {
         userService.disableUser(userId);
 
         assertThat(refreshTokenRepository.findAll())
-                .filteredOn(t -> t.getTokenValue().equals(refreshToken))
+                .filteredOn(t -> t.getTokenHash().equals(TokenHasher.sha256(refreshToken)))
                 .singleElement()
                 .satisfies(t -> assertThat(t.isRevoked()).isTrue());
+    }
+
+    private int refresh(String refreshToken) throws Exception {
+        return mockMvc.perform(post("/oauth2/user/token")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("grant_type", "refresh_token")
+                        .param("refresh_token", refreshToken))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+    }
+
+    @Test
+    @DisplayName("a rotated refresh token used again revokes the whole family")
+    void reusedRefreshToken_revokesTheFamily() throws Exception {
+        String first = JsonPath.read(login(REUSE_EMAIL, PASSWORD), "$.refresh_token");
+        String second = JsonPath.read(
+                mockMvc.perform(post("/oauth2/user/token")
+                                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                                .param("grant_type", "refresh_token")
+                                .param("refresh_token", first))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(),
+                "$.refresh_token");
+
+        // The stored value is a hash, not the token
+        assertThat(refreshTokenRepository.findAll())
+                .extracting(t -> t.getTokenHash())
+                .contains(TokenHasher.sha256(first), TokenHasher.sha256(second))
+                .doesNotContain(first, second);
+
+        // The old token was rotated long ago (move the rotation out of the parallel-use window)
+        var old = refreshTokenRepository.findAll().stream()
+                .filter(t -> t.getTokenHash().equals(TokenHasher.sha256(first)))
+                .findFirst()
+                .orElseThrow();
+        old.setRevokedAt(old.getRevokedAt().minusSeconds(3600));
+        refreshTokenRepository.save(old);
+
+        assertThat(refresh(first)).isEqualTo(401);
+        // the copy was used: the new token of the same login stops working too
+        assertThat(refresh(second)).isEqualTo(401);
     }
 
     @Test

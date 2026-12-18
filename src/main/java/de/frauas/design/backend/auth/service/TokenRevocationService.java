@@ -55,7 +55,7 @@ public class TokenRevocationService {
         }
         if (refreshToken != null && !refreshToken.isBlank()) {
             refreshTokenRepository
-                    .findActiveByTokenValue(refreshToken)
+                    .findByTokenHash(TokenHasher.sha256(refreshToken))
                     .filter(token -> token.getUserId().equals(userId))
                     .ifPresent(token -> {
                         token.revoke();

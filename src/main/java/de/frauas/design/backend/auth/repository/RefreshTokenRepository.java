@@ -19,14 +19,25 @@ import java.util.Optional;
 public interface RefreshTokenRepository extends JpaRepository<RefreshTokenEntity, Long> {
 
     /**
-     * Returns the token only if it has not been revoked — the primary grant lookup.
+     * Returns the token with this hash, revoked or not: a revoked token that is presented again
+     * is a reuse, which the refresh grant has to see.
      *
      * <p>The pessimistic write lock prevents two concurrent refresh requests from
      * consuming the same token at the same time before one of them can mark it revoked.</p>
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT rt FROM RefreshTokenEntity rt WHERE rt.tokenValue = :tokenValue AND rt.revoked = false")
-    Optional<RefreshTokenEntity> findActiveByTokenValue(@Param("tokenValue") String tokenValue);
+    @Query("SELECT rt FROM RefreshTokenEntity rt WHERE rt.tokenHash = :tokenHash")
+    Optional<RefreshTokenEntity> findByTokenHash(@Param("tokenHash") String tokenHash);
+
+    /**
+     * Revokes every not-yet-revoked token of one login family.
+     *
+     * @return the number of rows updated
+     */
+    @Modifying
+    @Query("UPDATE RefreshTokenEntity rt SET rt.revoked = true, rt.revokedAt = :now "
+            + "WHERE rt.familyId = :familyId AND rt.revoked = false")
+    int revokeFamily(@Param("familyId") String familyId, @Param("now") Instant now);
 
     /** Bulk delete; callers must already be inside a transaction. */
     @Modifying

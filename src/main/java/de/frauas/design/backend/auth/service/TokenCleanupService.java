@@ -1,6 +1,7 @@
 package de.frauas.design.backend.auth.service;
 
 import de.frauas.design.backend.auth.repository.AccessTokenRepository;
+import de.frauas.design.backend.auth.repository.LoginAttemptRepository;
 import de.frauas.design.backend.auth.repository.RefreshTokenRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,14 +28,17 @@ public class TokenCleanupService {
 
     private final RefreshTokenRepository refreshTokenRepository;
     private final AccessTokenRepository accessTokenRepository;
+    private final LoginAttemptRepository loginAttemptRepository;
     private final Clock clock;
 
     public TokenCleanupService(
             RefreshTokenRepository refreshTokenRepository,
             AccessTokenRepository accessTokenRepository,
+            LoginAttemptRepository loginAttemptRepository,
             Clock clock) {
         this.refreshTokenRepository = refreshTokenRepository;
         this.accessTokenRepository = accessTokenRepository;
+        this.loginAttemptRepository = loginAttemptRepository;
         this.clock = clock;
     }
 
@@ -51,10 +55,12 @@ public class TokenCleanupService {
         Instant now = Instant.now(clock);
         int deletedRefreshTokens = refreshTokenRepository.deleteExpired(now);
         int deletedAccessTokens = accessTokenRepository.deleteExpired(now);
+        int deletedAttempts = loginAttemptRepository.deleteStale(now.minus(AccountLockoutService.WINDOW), now);
         log.info(
-                "Token cleanup completed — removed {} refresh token(s) and {} access token(s) expired before {}",
+                "Token cleanup completed — removed {} refresh token(s), {} access token(s) and {} login counter(s) expired before {}",
                 deletedRefreshTokens,
                 deletedAccessTokens,
+                deletedAttempts,
                 now);
     }
 }

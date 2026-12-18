@@ -6,6 +6,8 @@ import de.frauas.design.backend.auth.exception.TokenEndpoint;
 import de.frauas.design.backend.auth.service.JwtUserResolver;
 import de.frauas.design.backend.auth.service.TokenRevocationService;
 import de.frauas.design.backend.auth.service.TokenService;
+import de.frauas.design.backend.shared.security.ip.ClientIpResolver;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -39,14 +41,17 @@ public class TokenController {
     private final TokenService tokenService;
     private final TokenRevocationService tokenRevocationService;
     private final JwtUserResolver jwtUserResolver;
+    private final ClientIpResolver clientIpResolver;
 
     public TokenController(
             TokenService tokenService,
             TokenRevocationService tokenRevocationService,
-            JwtUserResolver jwtUserResolver) {
+            JwtUserResolver jwtUserResolver,
+            ClientIpResolver clientIpResolver) {
         this.tokenService = tokenService;
         this.tokenRevocationService = tokenRevocationService;
         this.jwtUserResolver = jwtUserResolver;
+        this.clientIpResolver = clientIpResolver;
     }
 
     /**
@@ -70,13 +75,14 @@ public class TokenController {
             @RequestParam(value = "username", required = false) String username,
             @RequestParam(value = "password", required = false) String password,
             @RequestParam(value = "refresh_token", required = false) String refreshToken,
-            @RequestParam(value = "scope", required = false, defaultValue = "") String scope) {
+            @RequestParam(value = "scope", required = false, defaultValue = "") String scope,
+            HttpServletRequest httpRequest) {
 
         log.info("POST /oauth2/user/token — grant_type={}", grantType);
 
         GrantRequest request = GrantRequest.of(grantType, username, password, refreshToken, scope);
 
-        TokenResponseDto result = tokenService.grantToken(request);
+        TokenResponseDto result = tokenService.grantToken(request, clientIpResolver.resolve(httpRequest));
 
         log.info("POST /oauth2/user/token — grant_type={} succeeded", grantType);
 

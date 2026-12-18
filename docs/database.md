@@ -74,7 +74,8 @@ tables are the order in which the permission check evaluates them.
 | | `endpoint_group_user_access` | Rule 3: user → endpoint group |
 | | `endpoint_group_user_group_access` | Rule 4: user group → endpoint group |
 | Authentication | `access_tokens` | One row per issued JWT, keyed by its `jti`, for revocation |
-| | `refresh_tokens` | Opaque refresh tokens (256 bits, hex-encoded), single-use |
+| | `refresh_tokens` | Opaque refresh tokens (256 bits, hex-encoded), single-use; only the SHA-256 is stored; `family_id` groups the tokens of one login |
+| | `login_attempts` | Failed password logins per account (hash of the e-mail) and client address: `failures`, `window_start`, `locked_until` |
 
 A scheduled job deletes expired rows from both token tables daily at 03:00 (JVM time zone).
 
@@ -96,8 +97,6 @@ a foreign key (all foreign keys use `ON DELETE CASCADE`).
 | `registration_code` | `VARCHAR(8)` | yes | Current verification code; cleared after verification |
 | `registration_code_timeout` | `TIMESTAMPTZ(6)` | yes | When the code expires (24 hours after it was issued) |
 | `registration_used_moment` | `TIMESTAMPTZ(6)` | yes | When the e-mail was verified |
-| `failed_login_attempts` | `INT` | no | Consecutive failed logins; reset by a successful login |
-| `locked_until` | `TIMESTAMPTZ(6)` | yes | Login blocked until this time |
 
 ### Groups, desktops and their links
 
@@ -127,7 +126,7 @@ a foreign key (all foreign keys use `ON DELETE CASCADE`).
 | Column | `access_tokens` | `refresh_tokens` |
 |---|---|---|
 | `id` | `BIGINT`, PK | `BIGINT`, PK |
-| Token identity | `jti VARCHAR(200)`, UK | `token_value VARCHAR(255)`, UK |
+| Token identity | `jti VARCHAR(200)`, UK | `token_hash VARCHAR(64)`, UK (SHA-256 of the token, never the token) |
 | `user_id` | `INT`, FK to `users` | `INT`, FK to `users` |
 | `scope` | `VARCHAR(20)` | `VARCHAR(20)` |
 | Issued | `issued_at TIMESTAMPTZ(6)` | `created_at TIMESTAMPTZ(6)` |
@@ -171,9 +170,9 @@ Read-only queries for support and troubleshooting. Change data through the API, 
 -- Admin accounts
 SELECT id, name, email FROM users WHERE role = 'admin';
 
--- Accounts that are currently locked
-SELECT id, email, failed_login_attempts, locked_until
-FROM users WHERE locked_until > NOW();
+-- Account and address pairs that are currently locked (the account is a hash of the e-mail)
+SELECT subject_hash, client_ip, failures, locked_until
+FROM login_attempts WHERE locked_until > NOW();
 
 -- Registrations that were never verified
 SELECT id, email, registration_code_timeout

@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -53,6 +54,9 @@ public class TokenService {
      * Token type advertised to clients, per RFC 6749 §5.1.
      */
     private static final String BEARER_TOKEN_TYPE = "Bearer";
+
+    /** A rotated token used again within this time is a parallel request, not theft. */
+    private static final Duration REUSE_GRACE = Duration.ofSeconds(10);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -101,14 +105,15 @@ public class TokenService {
      * the compiler rejects this method if a new grant variant is ever added without
      * updating the dispatch here.</p>
      *
-     * @param request the grant request, already resolved to a specific variant by
-     *                {@link GrantRequest#of}
+     * @param request  the grant request, already resolved to a specific variant by
+     *                 {@link GrantRequest#of}
+     * @param clientIp address of the caller, for the failed-login counter
      * @return the newly issued access/refresh token pair
      */
     @Transactional(noRollbackFor = TokenGrantException.class)
-    public TokenResponseDto grantToken(GrantRequest request) {
+    public TokenResponseDto grantToken(GrantRequest request, String clientIp) {
         return switch (request) {
-            case PasswordGrantRequest r -> passwordGrant(r.username(), r.password(), r.scope());
+            case PasswordGrantRequest r -> passwordGrant(r.username(), r.password(), r.scope(), clientIp);
             case RefreshGrantRequest r -> refreshGrant(r.refreshToken());
         };
     }
@@ -123,17 +128,17 @@ public class TokenService {
      * requested scope, and issues a new access/refresh token pair.
      */
     @Transactional(noRollbackFor = TokenGrantException.class)
-    public TokenResponseDto passwordGrant(String username, String password, String scope) {
+    public TokenResponseDto passwordGrant(String username, String password, String scope, String clientIp) {
         log.debug("passwordGrant — username={}", LogMasking.maskEmail(username));
         if (username == null || username.isBlank() || password == null || password.isBlank()) {
             log.warn("passwordGrant — missing username or password");
             throw new InvalidRequestException("username and password are required");
         }
 
-        BaseUser user = authenticate(username, password);
+        BaseUser user = authenticate(username, password, clientIp);
 
         // Successful authentication — reset any lockout state
-        accountLockoutService.resetOnSuccess(user);
+        accountLockoutService.resetOnSuccess(user.getEmail(), clientIp);
 
         // validate requested scope against what this user role is authorized to receive.
         // Prevents scope-escalation attacks (e.g. a regular user requesting scope=admin).
@@ -174,7 +179,8 @@ public class TokenService {
         String newAccessToken = tokenIssuer.issueAccessToken(user, grantedScope);
 
         // Rotate: create new refresh token, then revoke the old one
-        String newRefreshToken = tokenIssuer.createRefreshToken(user, grantedScope);
+        String newRefreshToken =
+                tokenIssuer.createRefreshToken(user, grantedScope, refreshTokenEntity.getFamilyId());
         refreshTokenEntity.revoke();
         refreshTokenRepository.save(refreshTokenEntity);
 
@@ -190,22 +196,22 @@ public class TokenService {
      *
      * @return the authenticated user
      */
-    private BaseUser authenticate(String username, String password) {
+    private BaseUser authenticate(String username, String password, String clientIp) {
+        // refuse while this account is locked for this address (also when the account does not exist)
+        accountLockoutService.assertNotLocked(username, clientIp);
         var userOpt = userRepository.findByEmail(username);
         if (userOpt.isEmpty()) {
             // always run BCrypt to prevent timing-based user enumeration
             passwordEncoder.matches(password, dummyHash());
+            accountLockoutService.recordFailedAttempt(username, clientIp);
             log.warn("passwordGrant — unknown user={}", LogMasking.maskEmail(username));
             throw new InvalidCredentialsException();
         }
 
         BaseUser user = userOpt.get();
 
-        // reject while the account is locked
-        accountLockoutService.assertNotLocked(user);
-
         if (!passwordEncoder.matches(password, user.getPassword())) {
-            accountLockoutService.recordFailedAttempt(user);
+            accountLockoutService.recordFailedAttempt(username, clientIp);
             log.warn("passwordGrant — wrong password user={}", LogMasking.maskEmail(username));
             throw new InvalidCredentialsException();
         }
@@ -217,16 +223,36 @@ public class TokenService {
         return user;
     }
 
-    /** Returns the stored refresh token if it is neither revoked nor expired; deletes it if expired. */
+    /**
+     * Returns the stored refresh token if it is neither revoked nor expired; deletes it if expired.
+     *
+     * <p>A token that was already rotated or revoked and is presented again was copied by someone:
+     * the whole login family is revoked, so the copy and the original both stop working. The
+     * exception is a repeat within {@link #REUSE_GRACE} of the rotation, which is a client that
+     * sent the same refresh twice at once (two browser tabs): that request is only rejected.</p>
+     */
     private RefreshTokenEntity findUsableRefreshToken(String refreshToken) {
-        // Only accept non-revoked tokens
-        var refreshTokenOpt = refreshTokenRepository.findActiveByTokenValue(refreshToken);
+        var refreshTokenOpt = refreshTokenRepository.findByTokenHash(TokenHasher.sha256(refreshToken));
         if (refreshTokenOpt.isEmpty()) {
-            log.warn("refreshGrant — invalid or already-used refresh token");
+            log.warn("refreshGrant — unknown refresh token");
             throw new InvalidRefreshTokenException();
         }
 
         RefreshTokenEntity refreshTokenEntity = refreshTokenOpt.get();
+        if (refreshTokenEntity.isRevoked()) {
+            Instant now = Instant.now(clock);
+            Instant revokedAt = refreshTokenEntity.getRevokedAt();
+            if (revokedAt == null || revokedAt.plus(REUSE_GRACE).isBefore(now)) {
+                int revoked = refreshTokenRepository.revokeFamily(refreshTokenEntity.getFamilyId(), now);
+                log.warn(
+                        "refreshGrant — revoked token used again, family revoked userId={} tokens={}",
+                        refreshTokenEntity.getUserId(),
+                        revoked);
+            } else {
+                log.info("refreshGrant — parallel use of a just-rotated token userId={}", refreshTokenEntity.getUserId());
+            }
+            throw new InvalidRefreshTokenException();
+        }
         if (refreshTokenEntity.getExpiresAt().isBefore(Instant.now(clock))) {
             refreshTokenRepository.delete(refreshTokenEntity);
             log.warn("refreshGrant — expired refresh token userId={}", refreshTokenEntity.getUserId());

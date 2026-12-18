@@ -127,13 +127,22 @@ public class TokenIssuer {
      * persists it, and returns the token string.
      */
     public String createRefreshToken(BaseUser user, String scope) {
+        return createRefreshToken(user, scope, UUID.randomUUID().toString());
+    }
+
+    /**
+     * Same, but the token joins an existing login family (a rotation after a refresh).
+     * Only the SHA-256 of the token is persisted.
+     */
+    public String createRefreshToken(BaseUser user, String scope, String familyId) {
         byte[] bytes = new byte[32];
         SECURE_RANDOM.nextBytes(bytes);
         String tokenValue = HexFormat.of().formatHex(bytes);
 
         Instant now = Instant.now(clock);
         RefreshTokenEntity rt = new RefreshTokenEntity();
-        rt.setTokenValue(tokenValue);
+        rt.setTokenHash(TokenHasher.sha256(tokenValue));
+        rt.setFamilyId(familyId);
         rt.setUserId(user.getId());
         rt.setScope(scope);
         rt.setCreatedAt(now);
